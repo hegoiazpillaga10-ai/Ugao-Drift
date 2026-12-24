@@ -8,7 +8,7 @@
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
-#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;background:#1a3a6a}
+#gameCanvas{position:fixed;inset:0;width:100%;height:100%;display:block;background:#87CEEB}
 
 .screen{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;color:#fff;overflow-y:auto;transition:opacity .35s ease}
 .screen.hidden{opacity:0;pointer-events:none;visibility:hidden}
@@ -85,7 +85,8 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:
 #minimapWrap{position:absolute;top:14px;left:14px;padding:7px;border-radius:16px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.14);box-shadow:0 10px 28px rgba(0,0,0,0.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #minimap{display:block;width:150px;height:150px;border-radius:10px;background:#0d1526}
 
-#speedo{position:absolute;top:14px;right:14px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(30,52,90,0.92),rgba(8,16,32,0.96) 70%);border:1px solid rgba(255,255,255,0.2);box-shadow:0 12px 34px rgba(0,0,0,0.55),inset 0 2px 12px rgba(0,0,0,0.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:hidden}
+/* BUG FIX #5: HUD right margins fixed to 16px */
+#speedo{position:absolute;top:14px;right:16px;width:140px;height:140px;border-radius:50%;background:radial-gradient(circle at 50% 45%,rgba(30,52,90,0.92),rgba(8,16,32,0.96) 70%);border:1px solid rgba(255,255,255,0.2);box-shadow:0 12px 34px rgba(0,0,0,0.55),inset 0 2px 12px rgba(0,0,0,0.5);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:hidden}
 #speedo::after{content:"";position:absolute;inset:12px;border-radius:50%;border:1px solid rgba(255,255,255,0.1)}
 #speedoNeedle{position:absolute;left:50%;bottom:50%;width:3px;height:44%;background:linear-gradient(180deg,#ff3b3b 0%,#ff9b3b 100%);transform-origin:bottom center;transform:translateX(-50%) rotate(-135deg);border-radius:3px;box-shadow:0 0 12px rgba(255,80,60,0.9);transition:transform .12s linear}
 #speedoVal{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);font-size:1.85rem;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;line-height:1;text-shadow:0 0 16px rgba(120,200,255,0.65)}
@@ -94,7 +95,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:
 
 #clockPanel{position:absolute;top:170px;left:14px;padding:8px 14px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.14);color:#fff;font-size:1.1rem;font-weight:800;letter-spacing:.08em;font-variant-numeric:tabular-nums;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;gap:8px;box-shadow:0 8px 22px rgba(0,0,0,0.45)}
 
-#pointsPanel{position:absolute;top:170px;right:14px;padding:8px 14px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.14);color:#ffd060;font-size:.88rem;font-weight:800;letter-spacing:.06em;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,0.45);text-align:right}
+#pointsPanel{position:absolute;top:170px;right:16px;padding:8px 14px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.14);color:#ffd060;font-size:.88rem;font-weight:800;letter-spacing:.06em;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,0.45);text-align:right;min-width:96px}
 #pointsPanel .lbl{font-size:.6rem;color:#9ab2d0;display:block;letter-spacing:.16em;margin-bottom:2px;font-weight:700}
 
 #lapPanel{position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:8px 18px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.14);color:#fff;font-size:.88rem;font-weight:800;letter-spacing:.06em;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,0.45);text-align:center;display:none}
@@ -102,13 +103,13 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:
 #lapPanel .lap-big{font-size:1.1rem;color:#ffd060}
 #lapPanel .time-small{font-size:.7rem;color:#9ab2d0;margin-top:2px;font-variant-numeric:tabular-nums;letter-spacing:.08em}
 
-#lightsBtn{position:absolute;top:230px;right:14px;padding:8px 14px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.18);color:#e6f0ff;font-size:.75rem;font-weight:700;letter-spacing:.06em;cursor:pointer;pointer-events:auto;touch-action:manipulation;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,0.45);font-family:inherit}
+#lightsBtn{position:absolute;top:230px;right:16px;padding:8px 14px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.18);color:#e6f0ff;font-size:.75rem;font-weight:700;letter-spacing:.06em;cursor:pointer;pointer-events:auto;touch-action:manipulation;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,0.45);font-family:inherit;white-space:nowrap}
 #lightsBtn.on{background:rgba(255,200,80,0.35);border-color:rgba(255,220,120,0.6);color:#fff;box-shadow:0 0 20px rgba(255,200,80,0.4)}
 
 #resetBtn{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:14px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.18);color:#e6f0ff;font-size:.82rem;font-weight:700;letter-spacing:.05em;cursor:pointer;pointer-events:auto;touch-action:manipulation;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 22px rgba(0,0,0,0.45);font-family:inherit}
 #resetBtn:hover{background:rgba(30,50,86,0.9)}
 
-#pauseBtn{position:absolute;top:14px;right:170px;width:42px;height:42px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.18);color:#e6f0ff;font-size:1.1rem;cursor:pointer;pointer-events:auto;touch-action:manipulation;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,0.45);font-family:inherit}
+#pauseBtn{position:absolute;top:14px;right:172px;width:42px;height:42px;border-radius:12px;background:rgba(10,18,36,0.78);border:1px solid rgba(255,255,255,0.18);color:#e6f0ff;font-size:1.1rem;cursor:pointer;pointer-events:auto;touch-action:manipulation;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 22px rgba(0,0,0,0.45);font-family:inherit}
 
 .modal{position:fixed;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(5,10,22,0.72);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;text-align:center}
 .modal.hidden{display:none}
@@ -136,19 +137,19 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:
 @media(max-width:640px){
   #minimap{width:118px;height:118px}
   #minimapWrap{top:10px;left:10px;padding:5px;border-radius:14px}
-  #speedo{width:110px;height:110px;top:10px;right:10px}
+  #speedo{width:110px;height:110px;top:10px;right:16px}
   #speedoVal{font-size:1.35rem}
   #speedoUnit{font-size:.52rem}
   #gearBadge{font-size:.58rem;padding:1px 8px}
   #clockPanel{top:136px;left:10px;font-size:.92rem;padding:6px 11px}
-  #pointsPanel{top:136px;right:10px;font-size:.78rem;padding:6px 11px}
-  #lightsBtn{top:186px;right:10px;font-size:.68rem;padding:6px 10px}
-  #pauseBtn{top:10px;right:130px;width:38px;height:38px;font-size:1rem}
+  #pointsPanel{top:136px;right:16px;font-size:.78rem;padding:6px 11px;min-width:88px}
+  #lightsBtn{top:186px;right:16px;font-size:.68rem;padding:6px 10px}
+  #pauseBtn{top:10px;right:132px;width:38px;height:38px;font-size:1rem}
   .touch-btn{width:62px;height:62px;border-radius:18px;font-size:1.35rem}
   .touch-btn.small{width:46px;height:46px;border-radius:13px;font-size:.9rem}
   .touch-group{bottom:14px}
   .touch-group.left{left:10px;gap:8px}
-  .touch-group.right{right:10px;gap:8px}
+  .touch-group.right{right:16px;gap:8px}
   .touch-row{gap:8px}
   #resetBtn{bottom:96px;padding:8px 16px;font-size:.74rem}
   #lapPanel{font-size:.78rem;padding:6px 14px}
@@ -157,8 +158,10 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:
   .touch-btn{width:54px;height:54px;border-radius:15px;font-size:1.15rem}
   .touch-btn.small{width:40px;height:40px}
   #minimap{width:100px;height:100px}
-  #speedo{width:96px;height:96px}
+  #speedo{width:96px;height:96px;right:16px}
   #speedoVal{font-size:1.15rem}
+  #pointsPanel{top:126px;right:16px;font-size:.7rem;min-width:78px}
+  #lightsBtn{top:170px;right:16px;font-size:.62rem;padding:5px 8px}
 }
 </style>
 </head>
@@ -296,8 +299,6 @@ html,body{width:100%;height:100%;overflow:hidden;background:#0a1225;font-family:
 
 // ============================================================
 //  UGAO-MIRABALLES MAP DATA (hardcoded, instant load)
-//  Valley ~2.5 km N-S, elongated, Basque country
-//  +X = East, +Z = South, -Z = North, -X = West
 // ============================================================
 function roundaboutPts(cx, cz, r, n){
   const pts = [];
@@ -310,97 +311,78 @@ function roundaboutPts(cx, cz, r, n){
 
 const UGAO_MAP_DATA = {
   streets: [
-    // ===== BI-625 EJE PRINCIPAL (N-S, ~1900m) =====
+    // BI-625 EJE PRINCIPAL (N-S, ~1900m)
     { name:'BI-625 Torre de Ugao', type:'primary',
       pts:[[-40,-950],[0,-880],[30,-800],[40,-700],[35,-600],[15,-500],[-5,-400],[-25,-300],[-35,-200],[-25,-100],[-5,0],[15,100],[30,200],[35,300],[25,400],[5,500],[-15,600],[-30,700],[-35,800],[-20,880],[10,950]] },
 
-    // ===== ROTONDA NORTE =====
+    // ROTONDAS
     { name:'Ronda Norte', type:'tertiary', pts: roundaboutPts(10, -950, 42, 12) },
-
-    // ===== ROTONDA SUR =====
     { name:'Ronda Sur', type:'tertiary', pts: roundaboutPts(20, 950, 42, 12) },
 
-    // ===== CASCO HISTÓRICO =====
+    // CASCO HISTÓRICO
     { name:'Calle Mayor', type:'secondary',
       pts:[[-120,-250],[-125,-150],[-130,-50],[-130,50],[-125,150],[-120,250]] },
-
     { name:'Kale Nagusia', type:'tertiary',
       pts:[[100,-250],[105,-150],[110,-50],[110,50],[105,150],[100,250]] },
-
     { name:'Herriaren Enparantza', type:'tertiary',
       pts:[[-80,-60],[-80,60],[40,60],[40,-60],[-80,-60]] },
-
     { name:'Kale Berria', type:'residential',
       pts:[[-85,-250],[-85,-150],[-85,-50],[-85,50],[-85,150],[-85,250]] },
-
     { name:'Calle Nueva', type:'residential',
       pts:[[-25,-150],[-70,-140],[-110,-130],[-150,-120]] },
-
     { name:'Calle Olabarri', type:'residential',
       pts:[[-35,-200],[-85,-195],[-123,-190],[-160,-195]] },
 
-    // ===== UDIARRAGA (Este, subida con curvas) =====
+    // UDIARRAGA
     { name:'Calle Udiarraga', type:'tertiary',
       pts:[[110,-100],[180,-80],[240,-50],[290,-10],[320,40],[330,90]] },
-
     { name:'Ermita Udiarraga', type:'residential',
       pts:[[330,90],[340,150],[330,210],[300,260],[250,290],[200,300]] },
-
     { name:'Calle Solana', type:'residential',
       pts:[[200,300],[170,290],[140,270],[110,255]] },
 
-    // ===== ELKARTEGI / INDUSTRIAL (Noreste) =====
+    // ELKARTEGI / INDUSTRIAL
     { name:'Elkartegi Polígono', type:'tertiary',
       pts:[[40,-700],[160,-710],[280,-710],[380,-700],[440,-640],[450,-560]] },
-
     { name:'Variante Norte', type:'secondary',
       pts:[[30,-800],[160,-810],[290,-800],[400,-770],[430,-720],[445,-660],[450,-600],[450,-560]] },
-
     { name:'Carretera a Zeberio', type:'tertiary',
       pts:[[450,-560],[540,-540],[620,-510],[680,-460],[720,-390]] },
-
     { name:'Calle Industrial', type:'residential',
       pts:[[280,-490],[310,-550],[340,-610],[360,-660],[380,-700]] },
 
-    // ===== AVENIDAS Y CONECTORES E-W =====
+    // AVENIDAS E-W
     { name:'Avenida Norte', type:'secondary',
       pts:[[-320,-500],[-180,-490],[-50,-500],[15,-500],[80,-510],[180,-500],[280,-490]] },
-
     { name:'Avenida Sur', type:'secondary',
       pts:[[-260,500],[-150,510],[-30,500],[50,500],[150,510],[230,500]] },
 
-    // ===== BARRIO NUEVO (Oeste) =====
+    // BARRIO NUEVO (Oeste)
     { name:'Barrio Nuevo', type:'residential',
       pts:[[-280,-400],[-300,-300],[-310,-200],[-310,-100],[-300,0],[-280,100],[-260,200]] },
 
-    // ===== RONDA ESTE (Sureste) =====
+    // RONDA ESTE
     { name:'Ronda Este', type:'residential',
       pts:[[230,500],[300,550],[330,620],[310,680],[250,720],[150,750],[50,760]] },
 
-    // ===== CONECTORES CENTRO =====
+    // CONECTORES
     { name:'Calle Torre', type:'residential',
       pts:[[-30,-300],[40,-310],[110,-320],[180,-330]] },
-
     { name:'Calle Norte', type:'residential',
       pts:[[-30,-150],[30,-150],[70,-150],[105,-150]] },
-
     { name:'Calle Sur', type:'residential',
       pts:[[30,300],[100,310],[180,300],[250,290]] },
   ],
   landmarks: [
-    // Torre de Ugao (norte)
     { x:-15, z:-880, w:8, d:8, h:30, rot:0, color:0xc4baa8, roofColor:0x3a3a3a, kind:'tower' },
-    // Iglesia San Juan (centro)
     { x:-45, z:20, w:12, d:22, h:16, rot:Math.PI/2, color:0xd6cdbe, roofColor:0x7a5a45, kind:'church' },
-    // Ayuntamiento (centro)
     { x:20, z:-70, w:18, d:12, h:13, rot:0, color:0xe0d8c8, roofColor:0x6a4a3a, kind:'townhall' },
-    // Ermita Udiarraga (este)
     { x:290, z:280, w:8, d:12, h:10, rot:0, color:0xded6c6, roofColor:0x4a3a2a, kind:'chapel' },
   ]
 };
 
 // ============================================================
-//  CAR MODELS (21 slots, model #01 slow urban)
+//  CAR MODELS (21 slots)
 // ============================================================
 const CAR_SLOT_COLORS = [0xd81b1b,0x1b4fd8,0xe8c41b,0x1ec850,0xd8501b,0x501bd8,0x1bd8d8,0xd81b80,0xff6b1b,0x2ecc71,0x3498db,0x9b59b6,0xe74c3c,0xf1c40f,0x1abc9c,0x16a085,0x27ae60,0x2980b9,0x8e44ad,0x2c3e50,0xe67e22];
 
@@ -420,123 +402,61 @@ for (let i = 0; i < 21; i++) {
       sp: 0.40 + (i % 5) * 0.04
     },
     audio: {
-      freq: 45 + i * 2.5,
-      wave: ['sawtooth','square','triangle'][i % 3]
+      freq: 45 + i * 2.0,
+      wave: ['triangle','sine','sawtooth'][i % 3]
     },
     stats: {
-      spd: 1.0 + i * 0.065,      // Model #01: 1.0 → 122 km/h; Model #21: 2.30 → 281 km/h
-      acc: 0.55 + i * 0.015,     // Model #01: 0.55 → 7.7 m/s²; Model #21: 0.85 → 11.9 m/s²
-      hnd: 1.0 - i * 0.0025      // Model #01: 1.0; Model #21: 0.95
+      spd: 1.0 + i * 0.065,
+      acc: 0.55 + i * 0.015,
+      hnd: 1.0 - i * 0.0025
     }
   });
 }
 
 // ============================================================
-//  5 CIRCUITS (3 laps each, 45-90s)
+//  5 CIRCUITS
 // ============================================================
 const CIRCUIT_DEFS = [
-  {
-    name:'Casco Histórico', sub:'Herriaren Enparantza', laps:3,
+  { name:'Casco Histórico', sub:'Herriaren Enparantza', laps:3,
     checkpoints:[
-      {x:-35, z:-200},
-      {x:-60, z:-197},
-      {x:-123, z:-190},
-      {x:-130, z:-50},
-      {x:-130, z:50},
-      {x:-120, z:250},
-      {x:-85, z:250},
-      {x:-85, z:50},
-      {x:-85, z:-50},
-      {x:-85, z:-195}
+      {x:-35, z:-200},{x:-60, z:-197},{x:-123, z:-190},{x:-130, z:-50},
+      {x:-130, z:50},{x:-120, z:250},{x:-85, z:250},{x:-85, z:50},
+      {x:-85, z:-50},{x:-85, z:-195}
     ]
   },
-  {
-    name:'Torre de Ugao', sub:'Centro', laps:3,
+  { name:'Torre de Ugao', sub:'Centro', laps:3,
     checkpoints:[
-      {x:-15, z:-870},
-      {x:35, z:-700},
-      {x:35, z:-600},
-      {x:15, z:-500},
-      {x:-5, z:-400},
-      {x:-25, z:-300},
-      {x:-35, z:-200},
-      {x:-60, z:-197},
-      {x:-123, z:-190},
-      {x:-130, z:-50},
-      {x:-130, z:50},
-      {x:-85, z:50},
-      {x:-85, z:-195},
-      {x:-35, z:-200},
-      {x:-25, z:-300},
-      {x:-5, z:-400},
-      {x:15, z:-500},
-      {x:35, z:-600},
-      {x:35, z:-700}
+      {x:-15, z:-870},{x:35, z:-700},{x:35, z:-600},{x:15, z:-500},
+      {x:-5, z:-400},{x:-25, z:-300},{x:-35, z:-200},{x:-60, z:-197},
+      {x:-123, z:-190},{x:-130, z:-50},{x:-130, z:50},{x:-85, z:50},
+      {x:-85, z:-195},{x:-35, z:-200},{x:-25, z:-300},{x:-5, z:-400},
+      {x:15, z:-500},{x:35, z:-600},{x:35, z:-700}
     ]
   },
-  {
-    name:'Barrio Udiarraga', sub:'Udiarraga', laps:3,
+  { name:'Barrio Udiarraga', sub:'Udiarraga', laps:3,
     checkpoints:[
-      {x:110, z:-100},
-      {x:180, z:-80},
-      {x:240, z:-50},
-      {x:290, z:-10},
-      {x:320, z:40},
-      {x:330, z:90},
-      {x:340, z:150},
-      {x:330, z:210},
-      {x:300, z:260},
-      {x:250, z:290},
-      {x:200, z:300},
-      {x:170, z:290},
-      {x:140, z:270},
-      {x:110, z:250},
-      {x:105, z:150},
-      {x:110, z:50},
+      {x:110, z:-100},{x:180, z:-80},{x:240, z:-50},{x:290, z:-10},
+      {x:320, z:40},{x:330, z:90},{x:340, z:150},{x:330, z:210},
+      {x:300, z:260},{x:250, z:290},{x:200, z:300},{x:170, z:290},
+      {x:140, z:270},{x:110, z:250},{x:105, z:150},{x:110, z:50},
       {x:110, z:-50}
     ]
   },
-  {
-    name:'Zona Norte', sub:'Elkartegi', laps:3,
+  { name:'Zona Norte', sub:'Elkartegi', laps:3,
     checkpoints:[
-      {x:15, z:-500},
-      {x:80, z:-510},
-      {x:180, z:-500},
-      {x:280, z:-490},
-      {x:310, z:-550},
-      {x:340, z:-610},
-      {x:360, z:-660},
-      {x:380, z:-700},
-      {x:440, z:-640},
-      {x:450, z:-560},
-      {x:445, z:-660},
-      {x:400, z:-770},
-      {x:290, z:-800},
-      {x:160, z:-810},
-      {x:30, z:-800},
-      {x:40, z:-700},
+      {x:15, z:-500},{x:80, z:-510},{x:180, z:-500},{x:280, z:-490},
+      {x:310, z:-550},{x:340, z:-610},{x:360, z:-660},{x:380, z:-700},
+      {x:440, z:-640},{x:450, z:-560},{x:445, z:-660},{x:400, z:-770},
+      {x:290, z:-800},{x:160, z:-810},{x:30, z:-800},{x:40, z:-700},
       {x:35, z:-600}
     ]
   },
-  {
-    name:'Gran Premio', sub:'Completo Ugao', laps:3,
+  { name:'Gran Premio', sub:'Completo Ugao', laps:3,
     checkpoints:[
-      {x:-15, z:-870},
-      {x:35, z:-700},
-      {x:15, z:-500},
-      {x:-25, z:-300},
-      {x:-35, z:-200},
-      {x:-60, z:-197},
-      {x:-123, z:-190},
-      {x:-130, z:-50},
-      {x:-130, z:50},
-      {x:-120, z:250},
-      {x:-85, z:250},
-      {x:-85, z:50},
-      {x:-85, z:-195},
-      {x:-35, z:-200},
-      {x:-25, z:-300},
-      {x:15, z:-500},
+      {x:-15, z:-870},{x:35, z:-700},{x:15, z:-500},{x:-25, z:-300},
+      {x:-35, z:-200},{x:-60, z:-197},{x:-123, z:-190},{x:-130, z:-50},
+      {x:-130, z:50},{x:-120, z:250},{x:-85, z:250},{x:-85, z:50},
+      {x:-85, z:-195},{x:-35, z:-200},{x:-25, z:-300},{x:15, z:-500},
       {x:35, z:-700}
     ]
   }
@@ -582,6 +502,7 @@ const resultsModal = $('resultsModal');
 let gameState = 'menu';
 let gameMode = 'free';
 let worldBuilt = false;
+let cameraMode = 'third';  // 'third' or 'hood'
 
 let currentCarIndex = parseInt(localStorage.getItem('ugd_car') || '0') || 0;
 let currentColor = parseInt(localStorage.getItem('ugd_color') || '0xd81b1b', 16) || 0xd81b1b;
@@ -605,19 +526,27 @@ const settings = {
 //  THREE SETUP
 // ============================================================
 const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87CEEB);   // BUG FIX #2: fallback sky background
 scene.fog = new THREE.FogExp2(0xa8c8e0, 0.0011);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth/window.innerHeight, 0.4, 3600);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth/window.innerHeight, 0.4, 4000);
 
 const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio||1, settings.quality === 'high' ? 1.8 : 1.0));
 renderer.shadowMap.enabled = false;
 
-// Sky
-const skyGeo = new THREE.SphereGeometry(3200, 20, 12);
-const skyMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, fog: false, depthWrite: false });
+// BUG FIX #2: Robust sky dome that follows the camera (never clipped, never black)
+const skyGeo = new THREE.SphereGeometry(3000, 24, 16);
+const skyMat = new THREE.MeshBasicMaterial({
+  color: 0xffffff,
+  side: THREE.BackSide,
+  fog: false,
+  depthWrite: false
+});
+skyMat.map = null;
 const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+skyMesh.renderOrder = -100;
 scene.add(skyMesh);
 
 // Lights
@@ -666,47 +595,54 @@ function makeTex(w,h,draw){
   c.width = w; c.height = h;
   const ctx = c.getContext('2d');
   draw(ctx, w, h);
-  return new THREE.CanvasTexture(c);
+  const t = new THREE.CanvasTexture(c);
+  return t;
 }
 
+// BUG FIX #2: Proper sky gradient (blue top, light horizon)
 function makeSkyTex(){
-  return makeTex(512,256,function(ctx,w,h){
-    const g = ctx.createLinearGradient(0,0,0,h);
-    g.addColorStop(0,'#1a3a6a');
-    g.addColorStop(0.35,'#4a7ab0');
-    g.addColorStop(0.65,'#7fa8cf');
-    g.addColorStop(0.88,'#a8c8e0');
-    g.addColorStop(1,'#b4d0e4');
+  return makeTex(512, 256, function(ctx, w, h){
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0.00, '#3a6aa8');
+    g.addColorStop(0.30, '#5a8ac8');
+    g.addColorStop(0.48, '#8ab0d8');
+    g.addColorStop(0.52, '#b4d0e4');
+    g.addColorStop(0.70, '#c8d8ec');
+    g.addColorStop(1.00, '#d0d8e0');
     ctx.fillStyle = g;
-    ctx.fillRect(0,0,w,h);
-    const sg = ctx.createRadialGradient(400,70,0,400,70,140);
-    sg.addColorStop(0,'rgba(255,250,220,0.95)');
-    sg.addColorStop(0.15,'rgba(255,245,200,0.55)');
-    sg.addColorStop(1,'rgba(255,235,180,0)');
+    ctx.fillRect(0, 0, w, h);
+    // Soft sun glow
+    const sg = ctx.createRadialGradient(400, 90, 0, 400, 90, 160);
+    sg.addColorStop(0, 'rgba(255,250,220,0.55)');
+    sg.addColorStop(0.3, 'rgba(255,245,200,0.25)');
+    sg.addColorStop(1, 'rgba(255,235,180,0)');
     ctx.fillStyle = sg;
-    ctx.fillRect(0,0,w,h);
-    ctx.globalAlpha = 0.2;
-    for(let i=0;i<12;i++){
-      const cx=Math.random()*w, cy=30+Math.random()*110, rx=40+Math.random()*80, ry=10+Math.random()*18;
-      const cg=ctx.createRadialGradient(cx,cy,0,cx,cy,rx);
-      cg.addColorStop(0,'rgba(255,255,255,0.9)');
-      cg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillRect(0, 0, w, h);
+    // Distant haze clouds
+    ctx.globalAlpha = 0.18;
+    for(let i = 0; i < 10; i++){
+      const cx = Math.random() * w, cy = 40 + Math.random() * 90;
+      const rx = 50 + Math.random() * 90, ry = 12 + Math.random() * 16;
+      const cg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+      cg.addColorStop(0, 'rgba(255,255,255,0.9)');
+      cg.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.fillStyle = cg;
-      ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
     }
+    ctx.globalAlpha = 1;
   });
 }
 
 function makeAsphaltTex(){
-  const t = makeTex(256,256,function(ctx,w,h){
+  const t = makeTex(256, 256, function(ctx, w, h){
     ctx.fillStyle = '#26282d';
-    ctx.fillRect(0,0,w,h);
-    for(let i=0;i<5200;i++){
-      const x=Math.random()*w, y=Math.random()*h;
-      const v=28+Math.random()*62;
-      ctx.fillStyle='rgb('+v+','+v+','+(v+4)+')';
-      const s=0.6+Math.random()*1.8;
-      ctx.fillRect(x,y,s,s);
+    ctx.fillRect(0, 0, w, h);
+    for(let i = 0; i < 5200; i++){
+      const x = Math.random() * w, y = Math.random() * h;
+      const v = 28 + Math.random() * 62;
+      ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + (v + 4) + ')';
+      const s = 0.6 + Math.random() * 1.8;
+      ctx.fillRect(x, y, s, s);
     }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -714,79 +650,181 @@ function makeAsphaltTex(){
 }
 
 function makeSidewalkTex(){
-  const t = makeTex(128,128,function(ctx,w,h){
+  const t = makeTex(128, 128, function(ctx, w, h){
     ctx.fillStyle = '#b6b2a8';
-    ctx.fillRect(0,0,w,h);
+    ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = 'rgba(80,78,72,0.55)';
     ctx.lineWidth = 1;
-    for(let x=0;x<=w;x+=32){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
-    for(let y=0;y<=h;y+=32){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+    for(let x = 0; x <= w; x += 32){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for(let y = 0; y <= h; y += 32){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
 }
 
 function makeDashTex(){
-  return makeTex(32,64,function(ctx,w,h){
-    ctx.clearRect(0,0,w,h);
+  return makeTex(32, 64, function(ctx, w, h){
+    ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = '#f2f2f2';
-    ctx.fillRect(11,0,10,36);
+    ctx.fillRect(11, 0, 10, 36);
   });
 }
 
+// BUG FIX #3: High detail facade texture with balconies, portals, reflected windows
 function makeFacadeTex(){
-  return makeTex(256,256,function(ctx,w,h){
+  return makeTex(512, 512, function(ctx, w, h){
+    // Base stone/plaster
     ctx.fillStyle = '#c8c8c8';
-    ctx.fillRect(0,0,w,h);
-    for(let i=0;i<2600;i++){
-      const x=Math.random()*w, y=Math.random()*h;
-      const v=175+Math.random()*60;
-      ctx.fillStyle='rgba('+v+','+v+','+v+',0.28)';
-      ctx.fillRect(x,y,1.6,1.6);
+    ctx.fillRect(0, 0, w, h);
+    // Stone grain noise
+    for(let i = 0; i < 6000; i++){
+      const x = Math.random() * w, y = Math.random() * h;
+      const v = 165 + Math.random() * 70;
+      ctx.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.30)';
+      ctx.fillRect(x, y, 1.5, 1.5);
     }
-    const cols=4, rows=4;
-    const padX=w*0.10, padY=h*0.10;
-    const cw=(w-padX*2)/cols, ch=(h-padY*2)/rows;
-    for(let r=0;r<rows;r++){
-      for(let c=0;c<cols;c++){
-        const wx=padX+c*cw+cw*0.16, wy=padY+r*ch+ch*0.16;
-        const ww=cw*0.68, wh=ch*0.68;
+    // Horizontal floor divisions (4 floors + ground)
+    const floors = 5;
+    const floorH = h / floors;
+    const groundFloorH = floorH * 1.15;  // taller ground floor
+    const upperFloorH = (h - groundFloorH) / (floors - 1);
+
+    // Ground floor: shops / portals
+    ctx.fillStyle = 'rgba(90,70,50,0.85)';
+    ctx.fillRect(0, h - groundFloorH, w, groundFloorH);
+    // Dark stone base
+    for(let i = 0; i < 30; i++){
+      const y = h - groundFloorH + (i * groundFloorH) / 30;
+      ctx.strokeStyle = 'rgba(60,45,30,0.5)';
+      ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+    }
+    // Ground floor portals
+    const portalCount = 3;
+    const portalW = w / portalCount;
+    for(let i = 0; i < portalCount; i++){
+      const px = i * portalW + portalW * 0.12;
+      const py = h - groundFloorH + groundFloorH * 0.18;
+      const pw = portalW * 0.76;
+      const ph = groundFloorH * 0.72;
+      // Portal frame
+      ctx.fillStyle = '#3a2a1a';
+      ctx.fillRect(px - 4, py - 4, pw + 8, ph + 8);
+      // Portal opening (dark)
+      const pg = ctx.createLinearGradient(px, py, px, py + ph);
+      pg.addColorStop(0, '#2a1e14');
+      pg.addColorStop(0.5, '#1a120a');
+      pg.addColorStop(1, '#0a0604');
+      ctx.fillStyle = pg;
+      ctx.fillRect(px, py, pw, ph);
+      // Portal arch top
+      ctx.beginPath();
+      ctx.arc(px + pw / 2, py, pw / 2, Math.PI, 0);
+      ctx.fillStyle = '#1a120a';
+      ctx.fill();
+      // Portal reflection
+      ctx.fillStyle = 'rgba(200,220,255,0.08)';
+      ctx.fillRect(px, py, pw * 0.4, ph * 0.5);
+    }
+
+    // Upper floors with windows and balconies
+    const cols = 3;
+    const colW = w / cols;
+    for(let f = 0; f < floors - 1; f++){
+      const fy = f * upperFloorH;
+      const rowH = upperFloorH;
+      for(let c = 0; c < cols; c++){
+        const cx = c * colW + colW * 0.22;
+        const cy = fy + rowH * 0.18;
+        const cw = colW * 0.56;
+        const ch = rowH * 0.58;
+
+        // Window recess
+        ctx.fillStyle = '#5a5040';
+        ctx.fillRect(cx - 3, cy - 3, cw + 6, ch + 6);
+        // Window frame
         ctx.fillStyle = '#e8e8e8';
-        ctx.fillRect(wx-2,wy-2,ww+4,wh+4);
-        const lit = Math.random()<0.20;
-        if(lit) ctx.fillStyle='rgba(255,232,160,0.9)';
-        else { const g=42+Math.random()*32; ctx.fillStyle='rgb('+g+','+(g+8)+','+(g+22)+')'; }
-        ctx.fillRect(wx,wy,ww,wh);
-        ctx.fillStyle='rgba(180,220,255,0.18)';
-        ctx.fillRect(wx,wy,ww,wh*0.42);
-        ctx.strokeStyle='rgba(30,30,30,0.55)';
-        ctx.lineWidth=1.4;
+        ctx.fillRect(cx - 1, cy - 1, cw + 2, ch + 2);
+        // Glass pane
+        const lit = Math.random() < 0.22;
+        if(lit){
+          const gg = ctx.createRadialGradient(cx + cw / 2, cy + ch / 2, 0, cx + cw / 2, cy + ch / 2, cw);
+          gg.addColorStop(0, 'rgba(255,235,170,0.95)');
+          gg.addColorStop(1, 'rgba(255,210,120,0.6)');
+          ctx.fillStyle = gg;
+        } else {
+          const gg = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+          gg.addColorStop(0, '#2a3a4a');
+          gg.addColorStop(0.5, '#3a4a5a');
+          gg.addColorStop(1, '#1a2a3a');
+          ctx.fillStyle = gg;
+        }
+        ctx.fillRect(cx, cy, cw, ch);
+        // Sky reflection
+        ctx.fillStyle = 'rgba(180,220,255,0.30)';
+        ctx.fillRect(cx, cy, cw, ch * 0.4);
+        // Window cross (mullions)
+        ctx.strokeStyle = 'rgba(30,30,30,0.7)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(wx+ww*0.5,wy); ctx.lineTo(wx+ww*0.5,wy+wh);
-        ctx.moveTo(wx,wy+wh*0.5); ctx.lineTo(wx+ww,wy+wh*0.5);
+        ctx.moveTo(cx + cw * 0.5, cy); ctx.lineTo(cx + cw * 0.5, cy + ch);
+        ctx.moveTo(cx, cy + ch * 0.5); ctx.lineTo(cx + cw, cy + ch * 0.5);
         ctx.stroke();
+        // Sill
+        ctx.fillStyle = '#8a8a8a';
+        ctx.fillRect(cx - 5, cy + ch + 2, cw + 10, 4);
+        // Balcony on some floors
+        if(f === 0 && c !== 1){
+          // Balcony slab
+          ctx.fillStyle = '#6a5a4a';
+          ctx.fillRect(cx - 8, cy + ch + 4, cw + 16, 5);
+          // Railing
+          ctx.strokeStyle = '#2a2a2a';
+          ctx.lineWidth = 1.5;
+          for(let rx = cx - 6; rx < cx + cw + 6; rx += 6){
+            ctx.beginPath();
+            ctx.moveTo(rx, cy + ch + 4);
+            ctx.lineTo(rx, cy + ch + 16);
+            ctx.stroke();
+          }
+          // Top rail
+          ctx.strokeStyle = '#1a1a1a';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 8, cy + ch + 16);
+          ctx.lineTo(cx + cw + 8, cy + ch + 16);
+          ctx.stroke();
+        }
       }
     }
+    // Stone quoins at corners
+    ctx.fillStyle = 'rgba(120,110,90,0.4)';
+    ctx.fillRect(0, 0, 8, h);
+    ctx.fillRect(w - 8, 0, 8, h);
+    // Cornice line
+    ctx.fillStyle = 'rgba(70,60,45,0.7)';
+    ctx.fillRect(0, 4, w, 4);
+    ctx.fillRect(0, h - groundFloorH - 4, w, 6);
   });
 }
 
 function makeGrassTex(){
-  const t = makeTex(256,256,function(ctx,w,h){
+  const t = makeTex(256, 256, function(ctx, w, h){
     ctx.fillStyle = '#4a7a3a';
-    ctx.fillRect(0,0,w,h);
-    for(let i=0;i<5200;i++){
-      const x=Math.random()*w, y=Math.random()*h;
-      const r=40+Math.random()*60, g=100+Math.random()*60, b=35+Math.random()*40;
-      ctx.fillStyle='rgba('+r+','+g+','+b+',0.55)';
-      const s=1+Math.random()*2.4;
-      ctx.fillRect(x,y,s,s);
+    ctx.fillRect(0, 0, w, h);
+    for(let i = 0; i < 5200; i++){
+      const x = Math.random() * w, y = Math.random() * h;
+      const r = 40 + Math.random() * 60, g = 100 + Math.random() * 60, b = 35 + Math.random() * 40;
+      ctx.fillStyle = 'rgba(' + r + ',' + g + ',' + b + ',0.55)';
+      const s = 1 + Math.random() * 2.4;
+      ctx.fillRect(x, y, s, s);
     }
-    for(let i=0;i<40;i++){
-      const x=Math.random()*w, y=Math.random()*h, rr=10+Math.random()*26;
-      const g=ctx.createRadialGradient(x,y,0,x,y,rr);
-      g.addColorStop(0,'rgba(40,80,30,0.35)');
-      g.addColorStop(1,'rgba(40,80,30,0)');
-      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(x,y,rr,0,Math.PI*2); ctx.fill();
+    for(let i = 0; i < 40; i++){
+      const x = Math.random() * w, y = Math.random() * h, rr = 10 + Math.random() * 26;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, rr);
+      g.addColorStop(0, 'rgba(40,80,30,0.35)');
+      g.addColorStop(1, 'rgba(40,80,30,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rr, 0, Math.PI * 2); ctx.fill();
     }
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -794,40 +832,89 @@ function makeGrassTex(){
 }
 
 function makeSmokeTex(){
-  return makeTex(64,64,function(ctx,w,h){
-    const g=ctx.createRadialGradient(32,32,0,32,32,32);
-    g.addColorStop(0,'rgba(255,255,255,0.85)');
-    g.addColorStop(0.45,'rgba(240,240,240,0.35)');
-    g.addColorStop(1,'rgba(240,240,240,0)');
-    ctx.fillStyle=g; ctx.fillRect(0,0,w,h);
+  return makeTex(64, 64, function(ctx, w, h){
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,0.85)');
+    g.addColorStop(0.45, 'rgba(240,240,240,0.35)');
+    g.addColorStop(1, 'rgba(240,240,240,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
   });
 }
 
 const TEX = {};
 function getTex(n){
   if(!TEX[n]){
-    if(n==='sky') TEX[n]=makeSkyTex();
-    else if(n==='asphalt') TEX[n]=makeAsphaltTex();
-    else if(n==='sidewalk') TEX[n]=makeSidewalkTex();
-    else if(n==='dash') TEX[n]=makeDashTex();
-    else if(n==='facade') TEX[n]=makeFacadeTex();
-    else if(n==='grass') TEX[n]=makeGrassTex();
-    else if(n==='smoke') TEX[n]=makeSmokeTex();
+    if(n === 'sky') TEX[n] = makeSkyTex();
+    else if(n === 'asphalt') TEX[n] = makeAsphaltTex();
+    else if(n === 'sidewalk') TEX[n] = makeSidewalkTex();
+    else if(n === 'dash') TEX[n] = makeDashTex();
+    else if(n === 'facade') TEX[n] = makeFacadeTex();
+    else if(n === 'grass') TEX[n] = makeGrassTex();
+    else if(n === 'smoke') TEX[n] = makeSmokeTex();
   }
   return TEX[n];
 }
+
+// Apply sky texture
 skyMat.map = getTex('sky');
 skyMat.needsUpdate = true;
 
 // ============================================================
+//  CLOUDS (BUG FIX #2)
+// ============================================================
+function buildClouds(){
+  const cloudGeo = new THREE.SphereGeometry(1, 8, 6);
+  const cloudMat = new THREE.MeshBasicMaterial({
+    color: 0xffffff,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    fog: false
+  });
+
+  const cloudPositions = [];
+  const numClusters = 22;
+  for(let i = 0; i < numClusters; i++){
+    const angle = (i / numClusters) * Math.PI * 2 + Math.random() * 0.4;
+    const radius = 500 + Math.random() * 1500;
+    const cx = Math.cos(angle) * radius;
+    const cz = Math.sin(angle) * radius;
+    const cy = 340 + Math.random() * 220;
+    cloudPositions.push({ cx, cy, cz });
+  }
+
+  for(const pos of cloudPositions){
+    const group = new THREE.Group();
+    const numBlobs = 3 + Math.floor(Math.random() * 3);
+    for(let j = 0; j < numBlobs; j++){
+      const blob = new THREE.Mesh(cloudGeo, cloudMat);
+      blob.position.set(
+        (Math.random() - 0.5) * 45,
+        (Math.random() - 0.5) * 6,
+        (Math.random() - 0.5) * 45
+      );
+      blob.scale.set(
+        18 + Math.random() * 18,
+        10 + Math.random() * 8,
+        18 + Math.random() * 18
+      );
+      group.add(blob);
+    }
+    group.position.set(pos.cx, pos.cy, pos.cz);
+    group.renderOrder = -90;
+    scene.add(group);
+  }
+}
+
+// ============================================================
 //  UTILS
 // ============================================================
-function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
-function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
-function lerpHex(a,b,t){
-  const ar=(a>>16)&255, ag=(a>>8)&255, ab=a&255;
-  const br=(b>>16)&255, bg=(b>>8)&255, bb=b&255;
-  return (Math.round(ar+(br-ar)*t)<<16) | (Math.round(ag+(bg-ag)*t)<<8) | Math.round(ab+(bb-ab)*t);
+function clamp(v, a, b){ return Math.max(a, Math.min(b, v)); }
+function pick(a){ return a[Math.floor(Math.random() * a.length)]; }
+function lerpHex(a, b, t){
+  const ar = (a >> 16) & 255, ag = (a >> 8) & 255, ab = a & 255;
+  const br = (b >> 16) & 255, bg = (b >> 8) & 255, bb = b & 255;
+  return (Math.round(ar + (br - ar) * t) << 16) | (Math.round(ag + (bg - ag) * t) << 8) | Math.round(ab + (bb - ab) * t);
 }
 
 // ============================================================
@@ -839,29 +926,27 @@ const streetlightPositions = [];
 const roadPos = [], roadUV = [];
 const shoulderPos = [], shoulderUV = [];
 const dashPos = [], dashUV = [];
-const bWalls = { pos:[], nrm:[], uv:[], col:[], idx:[], off:0 };
-const bRoofs = { pos:[], nrm:[], uv:[], col:[], idx:[], off:0 };
+const bWalls = { pos: [], nrm: [], uv: [], col: [], idx: [], off: 0 };
+const bRoofs = { pos: [], nrm: [], uv: [], col: [], idx: [], off: 0 };
 const buildingAABBs = [];
 let streetlightLampMat = null;
 let minimapBase = null, minimapTransform = null;
 
 // ============================================================
-//  ROAD CLEARANCE CHECK (BUG FIX #1)
+//  ROAD CLEARANCE (BUG FIX #3)
 // ============================================================
 function minDistToRoads(x, z, maxDist){
-  maxDist = maxDist || 60;
+  maxDist = maxDist || 80;
   let minD = maxDist;
   for(let i = 0; i < roadSegments.length; i++){
     const s = roadSegments[i];
-    // Quick AABB reject
     const sMinX = Math.min(s.x1, s.x2) - maxDist;
     const sMaxX = Math.max(s.x1, s.x2) + maxDist;
     const sMinZ = Math.min(s.z1, s.z2) - maxDist;
     const sMaxZ = Math.max(s.z1, s.z2) + maxDist;
     if(x < sMinX || x > sMaxX || z < sMinZ || z > sMaxZ) continue;
-
     const dx = s.x2 - s.x1, dz = s.z2 - s.z1;
-    const len2 = dx*dx + dz*dz;
+    const len2 = dx * dx + dz * dz;
     if(len2 < 0.01) continue;
     let t = ((x - s.x1) * dx + (z - s.z1) * dz) / len2;
     t = clamp(t, 0, 1);
@@ -877,13 +962,13 @@ function minDistToRoads(x, z, maxDist){
 function checkBuildingClearance(bx, bz, bw, bd, ry){
   const cw = Math.cos(ry), sw = Math.sin(ry);
   const hw = bw * 0.5, hd = bd * 0.5;
-  // 9 sample points: 4 corners + 4 edge midpoints + center
   const samples = [
     {x:-hw, z:-hd}, {x:0, z:-hd}, {x:hw, z:-hd},
     {x:hw, z:0}, {x:hw, z:hd}, {x:0, z:hd},
     {x:-hw, z:hd}, {x:-hw, z:0}, {x:0, z:0}
   ];
-  const clearance = 4.5;
+  // BUG FIX #3: Realistic clearance - buildings placed 3.5m from road edge, so 2.5m check passes
+  const clearance = 2.5;
   for(let i = 0; i < samples.length; i++){
     const s = samples[i];
     const wx = bx + s.x * cw + s.z * sw;
@@ -896,7 +981,6 @@ function checkBuildingClearance(bx, bz, bw, bd, ry){
 function aabbOverlap(a, b){
   return a.minX < b.maxX && a.maxX > b.minX && a.minZ < b.maxZ && a.maxZ > b.minZ;
 }
-
 function aabbOverlapsAny(box){
   for(let i = 0; i < buildingAABBs.length; i++){
     if(aabbOverlap(box, buildingAABBs[i])) return true;
@@ -922,8 +1006,8 @@ function pushRibbon(posArr, uvArr, points, width, y, vScale){
     const c = {x: p2.x + nx, z: p2.z + nz};
     const d = {x: p2.x - nx, z: p2.z - nz};
     const v1 = dist * vScale, v2 = (dist + len) * vScale;
-    posArr.push(a.x,y,a.z, b.x,y,b.z, c.x,y,c.z, b.x,y,b.z, d.x,y,d.z, c.x,y,c.z);
-    uvArr.push(0,v1, 1,v1, 0,v2, 1,v1, 1,v2, 0,v2);
+    posArr.push(a.x, y, a.z, b.x, y, b.z, c.x, y, c.z, b.x, y, b.z, d.x, y, d.z, c.x, y, c.z);
+    uvArr.push(0, v1, 1, v1, 0, v2, 1, v1, 1, v2, 0, v2);
     dist += len;
   }
 }
@@ -949,11 +1033,9 @@ function buildRoads(){
     const priority = ROAD_PRIORITY[street.type] || 4;
     const pts = street.pts.map(function(p){ return { x: p[0], z: p[1] }; });
     if(pts.length < 2) continue;
-
     pushRibbon(shoulderPos, shoulderUV, pts, width + 2.6, 0.012, 1/6);
     pushRibbon(roadPos, roadUV, pts, width, 0.03, 1/7);
     pushRibbon(dashPos, dashUV, pts, 0.42, 0.045, 1/6);
-
     for(let i = 0; i < pts.length - 1; i++){
       roadSegments.push({
         x1: pts[i].x, z1: pts[i].z,
@@ -966,10 +1048,9 @@ function buildRoads(){
 }
 
 // ============================================================
-//  JUNCTION NODES (circular nodes at road vertices)
+//  JUNCTION NODES
 // ============================================================
 function addJunctionNodes(){
-  // Collect unique vertices
   const vertexMap = new Map();
   for(const s of roadSegments){
     const k1 = Math.round(s.x1 * 10) + ',' + Math.round(s.z1 * 10);
@@ -979,11 +1060,9 @@ function addJunctionNodes(){
   }
   const vertices = Array.from(vertexMap.values());
   if(vertices.length === 0) return;
-
   const geo = new THREE.CylinderGeometry(1, 1, 0.04, 14);
   const mat = new THREE.MeshLambertMaterial({ color: 0x26282d });
   const mesh = new THREE.InstancedMesh(geo, mat, vertices.length);
-
   const dummy = new THREE.Object3D();
   for(let i = 0; i < vertices.length; i++){
     const v = vertices[i];
@@ -997,33 +1076,28 @@ function addJunctionNodes(){
 }
 
 // ============================================================
-//  CROSSWALKS at key intersections
+//  CROSSWALKS
 // ============================================================
 function addCrosswalks(){
   const stripeMat = new THREE.MeshBasicMaterial({ color: 0xf0f0f0 });
   const spots = [
-    { x: 5, z: 0, angle: 0, w: 11 },        // BI-625 center
-    { x: -130, z: 0, angle: 0, w: 9 },      // Calle Mayor center
-    { x: 110, z: 0, angle: 0, w: 8.5 },     // Kale Nagusia center
-    { x: 15, z: -500, angle: Math.PI/2, w: 11 }, // BI-625 / Avenida Norte
-    { x: -25, z: -150, angle: Math.PI/2, w: 11 }, // BI-625 / Calle Norte
-    { x: 30, z: 300, angle: Math.PI/2, w: 11 },  // BI-625 / Calle Sur
-    { x: 10, z: -905, angle: 0, w: 11 },    // North roundabout entry
-    { x: 20, z: 905, angle: 0, w: 11 },     // South roundabout entry
+    { x: 5, z: 0, angle: 0, w: 11 },
+    { x: -130, z: 0, angle: 0, w: 9 },
+    { x: 110, z: 0, angle: 0, w: 8.5 },
+    { x: 15, z: -500, angle: Math.PI/2, w: 11 },
+    { x: -25, z: -150, angle: Math.PI/2, w: 11 },
+    { x: 30, z: 300, angle: Math.PI/2, w: 11 },
+    { x: 10, z: -905, angle: 0, w: 11 },
+    { x: 20, z: 905, angle: 0, w: 11 },
   ];
-
   for(const spot of spots){
     const group = new THREE.Group();
     const stripeCount = 6;
     const stripeLen = spot.w * 0.85;
     const stripeW = 0.55;
     const gap = spot.w / stripeCount;
-
     for(let i = 0; i < stripeCount; i++){
-      const stripe = new THREE.Mesh(
-        new THREE.PlaneGeometry(stripeW, stripeLen),
-        stripeMat
-      );
+      const stripe = new THREE.Mesh(new THREE.PlaneGeometry(stripeW, stripeLen), stripeMat);
       stripe.rotation.x = -Math.PI / 2;
       stripe.position.set(-spot.w * 0.35 + i * gap, 0.036, 0);
       group.add(stripe);
@@ -1035,37 +1109,29 @@ function addCrosswalks(){
 }
 
 // ============================================================
-//  GUARDRAILS on outer primary roads
+//  GUARDRAILS
 // ============================================================
 function addGuardrails(){
   const railMat = new THREE.MeshLambertMaterial({ color: 0xc8c8d0 });
   const postMat = new THREE.MeshLambertMaterial({ color: 0xa0a0b0 });
-
   for(const s of roadSegments){
     if(s.priority > 1) continue;
     const mx = (s.x1 + s.x2) / 2;
     const mz = (s.z1 + s.z2) / 2;
     if(Math.abs(mz) < 550) continue;
-
     const dx = s.x2 - s.x1, dz = s.z2 - s.z1;
     const len = Math.hypot(dx, dz);
     if(len < 40) continue;
-
     const ux = dx / len, uz = dz / len;
     const perpX = uz, perpZ = -ux;
     const halfW = (s.width || 11) * 0.5 + 0.9;
-
     for(const side of [1, -1]){
       const cx = mx + perpX * halfW * side;
       const cz = mz + perpZ * halfW * side;
-
-      const railGeo = new THREE.BoxGeometry(0.14, 0.55, len);
-      const rail = new THREE.Mesh(railGeo, railMat);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, len), railMat);
       rail.position.set(cx, 0.55, cz);
       rail.rotation.y = Math.atan2(dx, dz);
       scene.add(rail);
-
-      // Posts every 8m
       const postCount = Math.floor(len / 8);
       for(let i = 0; i < postCount; i++){
         const t = (i + 0.5) / postCount;
@@ -1080,10 +1146,9 @@ function addGuardrails(){
 }
 
 // ============================================================
-//  BUILDINGS
+//  BUILDINGS (with proper clearance)
 // ============================================================
 function addBuildingBox(bx, bz, bw, bd, bh, ry, wallColor, roofColor, isLandmark){
-  // CRITICAL: skip if too close to any road (unless landmark)
   if(!isLandmark){
     if(!checkBuildingClearance(bx, bz, bw, bd, ry)) return false;
   }
@@ -1098,7 +1163,6 @@ function addBuildingBox(bx, bz, bw, bd, bh, ry, wallColor, roofColor, isLandmark
     maxZ: bz + halfZ + 0.5
   };
   if(!isLandmark && aabbOverlapsAny(aabb)) return false;
-
   buildingAABBs.push(aabb);
   collisionBoxes.push({
     minX: bx - halfX - 1.2,
@@ -1121,8 +1185,9 @@ function addBuildingBox(bx, bz, bw, bd, bh, ry, wallColor, roofColor, isLandmark
   const wg = ((wallColor >> 8) & 255) / 255;
   const wb = (wallColor & 255) / 255;
 
-  const uScale = 1 / 8;
-  const vScale = 1 / 12.8;
+  // Higher detail facade UV scale
+  const uScale = 1 / 10;
+  const vScale = 1 / 15;
 
   function addWallFace(pa, pb){
     const mx = (pa.x + pb.x) / 2, mz = (pa.z + pb.z) / 2;
@@ -1135,9 +1200,9 @@ function addBuildingBox(bx, bz, bw, bd, bh, ry, wallColor, roofColor, isLandmark
     const v0 = 0, v1 = bh * vScale;
     const base = bWalls.off;
     bWalls.pos.push(pa.x, 0, pa.z, pb.x, 0, pb.z, pb.x, bh, pb.z, pa.x, bh, pa.z);
-    bWalls.nrm.push(nx,0,nz, nx,0,nz, nx,0,nz, nx,0,nz);
-    bWalls.uv.push(u1,v0, u2,v0, u2,v1, u1,v1);
-    bWalls.col.push(wr,wg,wb, wr,wg,wb, wr,wg,wb, wr,wg,wb);
+    bWalls.nrm.push(nx, 0, nz, nx, 0, nz, nx, 0, nz, nx, 0, nz);
+    bWalls.uv.push(u1, v0, u2, v0, u2, v1, u1, v1);
+    bWalls.col.push(wr, wg, wb, wr, wg, wb, wr, wg, wb, wr, wg, wb);
     bWalls.idx.push(base, base+1, base+2, base, base+2, base+3);
     bWalls.off += 4;
   }
@@ -1146,21 +1211,20 @@ function addBuildingBox(bx, bz, bw, bd, bh, ry, wallColor, roofColor, isLandmark
   addWallFace(c2, c3);
   addWallFace(c3, c0);
 
-  // Pitched roof
+  // Roof
   const rr = ((roofColor >> 16) & 255) / 255;
   const rg = ((roofColor >> 8) & 255) / 255;
   const rb = (roofColor & 255) / 255;
-
   const ridgeH = 1.8;
   const ridge1 = corner(0, -hd);
-  const ridge2 = corner(0,  hd);
+  const ridge2 = corner(0, hd);
 
   function addRoofQuad(p1, p2, p3, p4, nx, ny, nz){
     const base = bRoofs.off;
-    bRoofs.pos.push(p1.x,p1.y,p1.z, p2.x,p2.y,p2.z, p3.x,p3.y,p3.z, p4.x,p4.y,p4.z);
-    bRoofs.nrm.push(nx,ny,nz, nx,ny,nz, nx,ny,nz, nx,ny,nz);
-    bRoofs.uv.push(0,0, 1,0, 1,1, 0,1);
-    bRoofs.col.push(rr,rg,rb, rr,rg,rb, rr,rg,rb, rr,rg,rb);
+    bRoofs.pos.push(p1.x, p1.y, p1.z, p2.x, p2.y, p2.z, p3.x, p3.y, p3.z, p4.x, p4.y, p4.z);
+    bRoofs.nrm.push(nx, ny, nz, nx, ny, nz, nx, ny, nz, nx, ny, nz);
+    bRoofs.uv.push(0, 0, 1, 0, 1, 1, 0, 1);
+    bRoofs.col.push(rr, rg, rb, rr, rg, rb, rr, rg, rb, rr, rg, rb);
     bRoofs.idx.push(base, base+1, base+2, base, base+2, base+3);
     bRoofs.off += 4;
   }
@@ -1171,39 +1235,31 @@ function addBuildingBox(bx, bz, bw, bd, bh, ry, wallColor, roofColor, isLandmark
     const ny = v1.z * v2.x - v1.x * v2.z;
     const nz = v1.x * v2.y - v1.y * v2.x;
     const len = Math.hypot(nx, ny, nz) || 1;
-    return { nx: nx/len, ny: ny/len, nz: nz/len };
+    return { nx: nx / len, ny: ny / len, nz: nz / len };
   }
-  const e0 = { x:c0.x, y:bh, z:c0.z };
-  const e1 = { x:c3.x, y:bh, z:c3.z };
-  const e2 = { x:c1.x, y:bh, z:c1.z };
-  const e3 = { x:c2.x, y:bh, z:c2.z };
-  const r1 = { x:ridge1.x, y:bh+ridgeH, z:ridge1.z };
-  const r2 = { x:ridge2.x, y:bh+ridgeH, z:ridge2.z };
-
-  {
-    const n = slopedNormal(e0, r1, e1);
-    addRoofQuad(e0, e1, r2, r1, n.nx, n.ny, n.nz);
-  }
-  {
-    const n = slopedNormal(e2, r1, e3);
-    addRoofQuad(e2, r1, r2, e3, n.nx, n.ny, n.nz);
-  }
-  // Gables
+  const e0 = { x: c0.x, y: bh, z: c0.z };
+  const e1 = { x: c3.x, y: bh, z: c3.z };
+  const e2 = { x: c1.x, y: bh, z: c1.z };
+  const e3 = { x: c2.x, y: bh, z: c2.z };
+  const r1 = { x: ridge1.x, y: bh + ridgeH, z: ridge1.z };
+  const r2 = { x: ridge2.x, y: bh + ridgeH, z: ridge2.z };
+  { const n = slopedNormal(e0, r1, e1); addRoofQuad(e0, e1, r2, r1, n.nx, n.ny, n.nz); }
+  { const n = slopedNormal(e2, r1, e3); addRoofQuad(e2, r1, r2, e3, n.nx, n.ny, n.nz); }
   {
     const base = bRoofs.off;
-    bRoofs.pos.push(c0.x,bh,c0.z, c1.x,bh,c1.z, ridge1.x,bh+ridgeH,ridge1.z);
-    bRoofs.nrm.push(0,0.5,-0.86, 0,0.5,-0.86, 0,0.5,-0.86);
-    bRoofs.uv.push(0,0, 1,0, 0.5,1);
-    bRoofs.col.push(rr,rg,rb, rr,rg,rb, rr,rg,rb);
+    bRoofs.pos.push(c0.x, bh, c0.z, c1.x, bh, c1.z, ridge1.x, bh + ridgeH, ridge1.z);
+    bRoofs.nrm.push(0, 0.5, -0.86, 0, 0.5, -0.86, 0, 0.5, -0.86);
+    bRoofs.uv.push(0, 0, 1, 0, 0.5, 1);
+    bRoofs.col.push(rr, rg, rb, rr, rg, rb, rr, rg, rb);
     bRoofs.idx.push(base, base+1, base+2);
     bRoofs.off += 3;
   }
   {
     const base = bRoofs.off;
-    bRoofs.pos.push(c2.x,bh,c2.z, c3.x,bh,c3.z, ridge2.x,bh+ridgeH,ridge2.z);
-    bRoofs.nrm.push(0,0.5,0.86, 0,0.5,0.86, 0,0.5,0.86);
-    bRoofs.uv.push(0,0, 1,0, 0.5,1);
-    bRoofs.col.push(rr,rg,rb, rr,rg,rb, rr,rg,rb);
+    bRoofs.pos.push(c2.x, bh, c2.z, c3.x, bh, c3.z, ridge2.x, bh + ridgeH, ridge2.z);
+    bRoofs.nrm.push(0, 0.5, 0.86, 0, 0.5, 0.86, 0, 0.5, 0.86);
+    bRoofs.uv.push(0, 0, 1, 0, 0.5, 1);
+    bRoofs.col.push(rr, rg, rb, rr, rg, rb, rr, rg, rb);
     bRoofs.idx.push(base, base+1, base+2);
     bRoofs.off += 3;
   }
@@ -1219,7 +1275,8 @@ function addLandmarks(){
 function generateBuildings(){
   for(const street of UGAO_MAP_DATA.streets){
     const width = ROAD_WIDTH[street.type] || 7;
-    const halfRoad = width * 0.5 + 2.5;
+    // BUG FIX #3: 3.5m gap from road edge -> buildings placed just behind sidewalk
+    const halfRoad = width * 0.5 + 3.5;
     const pts = street.pts;
 
     for(let i = 0; i < pts.length - 1; i++){
@@ -1230,7 +1287,7 @@ function generateBuildings(){
 
       const ux = dx / len, uz = dz / len;
       const perpX = uz, perpZ = -ux;
-      const spacing = 16;
+      const spacing = 18;
       const count = Math.max(1, Math.floor(len / spacing));
 
       for(let j = 0; j < count; j++){
@@ -1239,11 +1296,11 @@ function generateBuildings(){
         const cz = p1[1] + dz * t;
 
         for(const side of [1, -1]){
-          if(Math.random() < 0.08) continue;
+          if(Math.random() < 0.14) continue;
 
           const bw = 8 + Math.random() * 4;
-          const bd = 11 + Math.random() * 5;
-          const bh = 7 + Math.random() * 6;
+          const bd = 10 + Math.random() * 5;
+          const bh = 7 + Math.random() * 7;
 
           const bx = cx + perpX * (halfRoad + bw / 2) * side;
           const bz = cz + perpZ * (halfRoad + bw / 2) * side;
@@ -1319,11 +1376,9 @@ function buildStreetlights(){
   poleGeo.translate(0, 2.7, 0);
   const poleMat = new THREE.MeshLambertMaterial({ color: 0x3a3a3a });
   const poleMesh = new THREE.InstancedMesh(poleGeo, poleMat, count);
-
   const lampGeo = new THREE.SphereGeometry(0.32, 8, 6);
   streetlightLampMat = new THREE.MeshBasicMaterial({ color: 0x2a2a2a });
   const lampMesh = new THREE.InstancedMesh(lampGeo, streetlightLampMat, count);
-
   const dummy = new THREE.Object3D();
   for(let i = 0; i < count; i++){
     const p = streetlightPositions[i];
@@ -1341,12 +1396,10 @@ function buildStreetlights(){
 }
 
 // ============================================================
-//  MOUNTAINS (east + west sides of the valley)
+//  MOUNTAINS
 // ============================================================
 function addHills(){
   const hills = [];
-
-  // East side (positive X) - tall green wall
   for(let z = -1000; z <= 1000; z += 110){
     hills.push({
       x: 560 + Math.random() * 220,
@@ -1355,7 +1408,6 @@ function addHills(){
       r: 160 + Math.random() * 110
     });
   }
-  // West side (negative X) - tall green wall
   for(let z = -1000; z <= 1000; z += 110){
     hills.push({
       x: -560 - Math.random() * 220,
@@ -1364,7 +1416,6 @@ function addHills(){
       r: 160 + Math.random() * 110
     });
   }
-  // North and south caps
   hills.push({ x: -100, z: -1300, h: 230, r: 200 });
   hills.push({ x: 150, z: -1350, h: 260, r: 220 });
   hills.push({ x: -80, z: 1300, h: 230, r: 200 });
@@ -1398,7 +1449,7 @@ function addGround(){
   tex.repeat.set(120, 120);
   const mat = new THREE.MeshLambertMaterial({ map: tex });
   const ground = new THREE.Mesh(geo, mat);
-  ground.rotation.x = -Math.PI/2;
+  ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.15;
   scene.add(ground);
 }
@@ -1435,14 +1486,12 @@ function buildMinimap(){
   const offZ = (H - spanZ * scale) / 2 - minZ * scale;
   minimapTransform = { scale: scale, offX: offX, offZ: offZ };
 
-  // Buildings
   ctx.fillStyle = 'rgba(160,170,190,0.28)';
   for(let i = 0; i < buildingAABBs.length && i < 280; i++){
     const b = buildingAABBs[i];
     ctx.fillRect(b.minX * scale + offX, b.minZ * scale + offZ,
       Math.max((b.maxX - b.minX) * scale, 1.2), Math.max((b.maxZ - b.minZ) * scale, 1.2));
   }
-  // Roads
   ctx.strokeStyle = '#9fb8d6';
   ctx.lineCap = 'round';
   for(const s of roadSegments){
@@ -1467,7 +1516,7 @@ function snapCircuitCheckpoints(def){
     let best = null, bestD = Infinity;
     for(const s of roadSegments){
       const dx = s.x2 - s.x1, dz = s.z2 - s.z1;
-      const len2 = dx*dx + dz*dz;
+      const len2 = dx * dx + dz * dz;
       if(len2 < 0.01) continue;
       let t = ((cp.x - s.x1) * dx + (cp.z - s.z1) * dz) / len2;
       t = clamp(t, 0, 1);
@@ -1506,50 +1555,50 @@ function buildCarModel(geomSpec, colorHex){
   body.position.y = 0.85;
   g.add(body);
 
-  const nose = new THREE.Mesh(new THREE.BoxGeometry(W*0.96, H*0.64, L*0.24), bodyMat);
-  nose.position.set(0, 0.62, -L*0.5);
+  const nose = new THREE.Mesh(new THREE.BoxGeometry(W * 0.96, H * 0.64, L * 0.24), bodyMat);
+  nose.position.set(0, 0.62, -L * 0.5);
   g.add(nose);
 
-  const cabin = new THREE.Mesh(new THREE.BoxGeometry(W*0.83, 0.56, L*0.46), glassMat);
-  cabin.position.set(0, 1.44, L*0.10);
+  const cabin = new THREE.Mesh(new THREE.BoxGeometry(W * 0.83, 0.56, L * 0.46), glassMat);
+  cabin.position.set(0, 1.44, L * 0.10);
   g.add(cabin);
 
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(W*0.75, 0.10, L*0.39), bodyMat);
-  roof.position.set(0, 1.76, L*0.10);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(W * 0.75, 0.10, L * 0.39), bodyMat);
+  roof.position.set(0, 1.76, L * 0.10);
   g.add(roof);
 
-  const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(W*0.98, 0.30, 0.35), darkMat);
-  frontBumper.position.set(0, 0.42, -L*0.5 - 0.10);
+  const frontBumper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, 0.30, 0.35), darkMat);
+  frontBumper.position.set(0, 0.42, -L * 0.5 - 0.10);
   g.add(frontBumper);
 
-  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(W*0.98, 0.30, 0.35), darkMat);
-  rearBumper.position.set(0, 0.42, L*0.5 + 0.05);
+  const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(W * 0.98, 0.30, 0.35), darkMat);
+  rearBumper.position.set(0, 0.42, L * 0.5 + 0.05);
   g.add(rearBumper);
 
   if(geomSpec.sp > 0.05){
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(W*0.95, 0.09, 0.42), darkMat);
-    bar.position.set(0, 1.52, L*0.5 - 0.14);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W * 0.95, 0.09, 0.42), darkMat);
+    bar.position.set(0, 1.52, L * 0.5 - 0.14);
     g.add(bar);
     const legL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.28), darkMat);
-    legL.position.set(-W*0.36, 1.30, L*0.5 - 0.20);
+    legL.position.set(-W * 0.36, 1.30, L * 0.5 - 0.20);
     g.add(legL);
     const legR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.28), darkMat);
-    legR.position.set(W*0.36, 1.30, L*0.5 - 0.20);
+    legR.position.set(W * 0.36, 1.30, L * 0.5 - 0.20);
     g.add(legR);
   }
 
   const wheelGeo = new THREE.CylinderGeometry(WR, WR, 0.28, 12);
-  wheelGeo.rotateZ(Math.PI/2);
-  const rimGeo = new THREE.CylinderGeometry(WR*0.56, WR*0.56, 0.29, 10);
-  rimGeo.rotateZ(Math.PI/2);
+  wheelGeo.rotateZ(Math.PI / 2);
+  const rimGeo = new THREE.CylinderGeometry(WR * 0.56, WR * 0.56, 0.29, 10);
+  rimGeo.rotateZ(Math.PI / 2);
 
-  const wOffX = W*0.5 - 0.05;
-  const wOffZ = L*0.5 - 0.55;
+  const wOffX = W * 0.5 - 0.05;
+  const wOffZ = L * 0.5 - 0.55;
   const wheelDefs = [
-    { x:-wOffX, z:-wOffZ, front:true },
-    { x: wOffX, z:-wOffZ, front:true },
-    { x:-wOffX, z: wOffZ, front:false },
-    { x: wOffX, z: wOffZ, front:false }
+    { x: -wOffX, z: -wOffZ, front: true },
+    { x: wOffX, z: -wOffZ, front: true },
+    { x: -wOffX, z: wOffZ, front: false },
+    { x: wOffX, z: wOffZ, front: false }
   ];
   const frontPivots = [];
   const allWheels = [];
@@ -1571,29 +1620,29 @@ function buildCarModel(geomSpec, colorHex){
     }
   }
 
-  const brakeGeo = new THREE.BoxGeometry(W*0.22, 0.16, 0.08);
+  const brakeGeo = new THREE.BoxGeometry(W * 0.22, 0.16, 0.08);
   for(let s = -1; s <= 1; s += 2){
     const l = new THREE.Mesh(brakeGeo, brakeMat);
-    l.position.set(s*W*0.33, 0.92, L*0.5 + 0.12);
+    l.position.set(s * W * 0.33, 0.92, L * 0.5 + 0.12);
     g.add(l);
   }
 
-  const headGeo = new THREE.BoxGeometry(W*0.22, 0.16, 0.08);
+  const headGeo = new THREE.BoxGeometry(W * 0.22, 0.16, 0.08);
   for(let s = -1; s <= 1; s += 2){
     const l = new THREE.Mesh(headGeo, headMat);
-    l.position.set(s*W*0.31, 0.78, -L*0.5 - 0.12);
+    l.position.set(s * W * 0.31, 0.78, -L * 0.5 - 0.12);
     g.add(l);
   }
 
   const spotL = new THREE.SpotLight(0xffe8b0, 0, 55, 0.55, 0.45, 0.9);
-  spotL.position.set(-W*0.30, 0.78, -L*0.5 - 0.10);
-  spotL.target.position.set(-W*0.30, 0.2, -L*0.5 - 20);
+  spotL.position.set(-W * 0.30, 0.78, -L * 0.5 - 0.10);
+  spotL.target.position.set(-W * 0.30, 0.2, -L * 0.5 - 20);
   g.add(spotL);
   g.add(spotL.target);
 
   const spotR = new THREE.SpotLight(0xffe8b0, 0, 55, 0.55, 0.45, 0.9);
-  spotR.position.set(W*0.30, 0.78, -L*0.5 - 0.10);
-  spotR.target.position.set(W*0.30, 0.2, -L*0.5 - 20);
+  spotR.position.set(W * 0.30, 0.78, -L * 0.5 - 0.10);
+  spotR.target.position.set(W * 0.30, 0.2, -L * 0.5 - 20);
   g.add(spotR);
   g.add(spotR.target);
 
@@ -1615,6 +1664,7 @@ function rebuildMainCar(){
   const built = buildCarModel(m.geom, currentColor);
   while(built.children.length > 0) carGroup.add(built.children[0]);
   carUserData = built.userData;
+  carGroup.visible = true;   // BUG FIX #1: always visible after build
   applyLightsState();
 }
 
@@ -1693,10 +1743,10 @@ function updateSmokes(dt){
 }
 
 // ============================================================
-//  PHYSICS — REDUCED MAX SPEED
+//  PHYSICS
 // ============================================================
 let speed = 0;
-const MAX_SPEED = 34;         // 122 km/h for model #01 (up to 281 km/h for #21)
+const MAX_SPEED = 34;
 const MAX_REVERSE = 15;
 const ACCEL = 14;
 const BRAKE = 34;
@@ -1728,7 +1778,7 @@ function findNearestRoadPoint(x, z){
   let best = null, bestScore = Infinity;
   for(const s of roadSegments){
     const dx = s.x2 - s.x1, dz = s.z2 - s.z1;
-    const len2 = dx*dx + dz*dz;
+    const len2 = dx * dx + dz * dz;
     if(len2 < 0.0001) continue;
     let t = ((x - s.x1) * dx + (z - s.z1) * dz) / len2;
     t = clamp(t, 0, 1);
@@ -1775,23 +1825,25 @@ function placeCarOnRoad(x, z, forcedAngle){
   }
   carGroup.position.set(spawn.x, 0, spawn.z);
   carGroup.rotation.y = spawn.angle;
+  carGroup.visible = true;   // BUG FIX #1: ensure visible
   speed = 0;
   lateralVX = 0;
   lateralVZ = 0;
   updateCameraImmediate();
 }
 
+// BUG FIX #1: Camera strictly behind car, elevated, car fully visible
 function updateCameraImmediate(){
   const ry = carGroup.rotation.y;
   camera.position.set(
-    carGroup.position.x + Math.sin(ry) * 9,
-    carGroup.position.y + 4.2,
-    carGroup.position.z + Math.cos(ry) * 9
+    carGroup.position.x + Math.sin(ry) * 7.5,
+    carGroup.position.y + 3.2,
+    carGroup.position.z + Math.cos(ry) * 7.5
   );
   camera.lookAt(
-    carGroup.position.x - Math.sin(ry) * 5,
-    carGroup.position.y + 1,
-    carGroup.position.z - Math.cos(ry) * 5
+    carGroup.position.x - Math.sin(ry) * 3.0,
+    carGroup.position.y + 1.2,
+    carGroup.position.z - Math.cos(ry) * 3.0
   );
 }
 
@@ -1818,6 +1870,11 @@ window.addEventListener('keydown', function(e){
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].indexOf(e.code) !== -1) e.preventDefault();
   if(e.code === 'KeyR' && gameState === 'playing'){ resetCar(); return; }
   if(e.code === 'KeyL'){ toggleLights(); return; }
+  if(e.code === 'KeyC' && gameState === 'playing'){
+    cameraMode = cameraMode === 'third' ? 'hood' : 'third';
+    updateCameraImmediate();
+    return;
+  }
   if(e.code === 'Escape'){
     if(gameState === 'playing') pauseGame();
     else if(gameState === 'paused') resumeGame();
@@ -1861,7 +1918,7 @@ function syncTouchVisibility(){
 }
 
 // ============================================================
-//  AUDIO
+//  AUDIO (BUG FIX #4: smooth low engine, never a high-pitched hum)
 // ============================================================
 let audioCtx = null;
 let engineOsc = null, engineOsc2 = null, engineGain = null, engineFilter = null;
@@ -1870,23 +1927,34 @@ function initAudio(){
   if(audioCtx) return;
   try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
   catch(e){ return; }
+
   const m = CAR_MODELS[currentCarIndex];
+
+  // BUG FIX #4: triangle wave for smooth low sound (never buzzy)
   engineOsc = audioCtx.createOscillator();
-  engineOsc.type = m.audio.wave || 'sawtooth';
-  engineOsc.frequency.value = m.audio.freq;
+  engineOsc.type = 'triangle';
+  engineOsc.frequency.value = 45;
+
+  // Second osc as sub-harmonic reinforcement (an octave below-ish)
   engineOsc2 = audioCtx.createOscillator();
-  engineOsc2.type = 'square';
-  engineOsc2.frequency.value = m.audio.freq * 1.5;
+  engineOsc2.type = 'sine';
+  engineOsc2.frequency.value = 45 * 0.5;
+
+  // BUG FIX #4: lowpass filter at 320 Hz so high harmonics are cut
   engineFilter = audioCtx.createBiquadFilter();
   engineFilter.type = 'lowpass';
-  engineFilter.frequency.value = 400;
-  engineFilter.Q.value = 1.2;
+  engineFilter.frequency.value = 320;
+  engineFilter.Q.value = 0.7;
+
+  // BUG FIX #4: maximum gain 0.08 (never harsh)
   engineGain = audioCtx.createGain();
   engineGain.gain.value = 0;
+
   engineOsc.connect(engineFilter);
   engineOsc2.connect(engineFilter);
   engineFilter.connect(engineGain);
   engineGain.connect(audioCtx.destination);
+
   engineOsc.start();
   engineOsc2.start();
 }
@@ -1894,18 +1962,21 @@ function initAudio(){
 function updateEngineSound(speedVal, throttle){
   if(!audioCtx || !engineOsc) return;
   const st = getCarStats();
-  const baseFreq = st.engineFreq + Math.abs(speedVal) * 3.2;
+  // BUG FIX #4: frequency 45 Hz idle → 145 Hz max (capped)
+  const baseFreq = Math.min(145, 45 + Math.abs(speedVal) * 2.9);
   const now = audioCtx.currentTime;
-  engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.05);
-  engineOsc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.05);
-  engineFilter.frequency.setTargetAtTime(400 + Math.abs(speedVal) * 40, now, 0.1);
-  const vol = settings.volume * (0.08 + Math.abs(throttle) * 0.14 + Math.abs(speedVal) * 0.008);
-  engineGain.gain.setTargetAtTime(Math.min(vol, 0.35), now, 0.1);
+  engineOsc.frequency.setTargetAtTime(baseFreq, now, 0.08);
+  engineOsc2.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.08);
+
+  // BUG FIX #4: gain capped at 0.08, scaling gently with speed
+  const rawGain = Math.min(0.08, 0.015 + Math.abs(speedVal) * 0.002);
+  const vol = settings.volume * rawGain;
+  engineGain.gain.setTargetAtTime(vol, now, 0.12);
 }
 
 function muteEngine(){
   if(engineGain && audioCtx){
-    engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
+    engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
   }
 }
 
@@ -1929,33 +2000,37 @@ function updateDayNight(dt){
 
   let tintHex, fogHex, sunI, hemiI, ambI;
   if(hour < 5 || hour >= 21){
-    tintHex = 0x1a2848; fogHex = 0x0a1020;
-    sunI = 0.08; hemiI = 0.22; ambI = 0.12;
+    tintHex = 0x3a4a6a; fogHex = 0x1a2030;
+    sunI = 0.15; hemiI = 0.30; ambI = 0.18;
   } else if(hour < 7){
     const t = (hour - 5) / 2;
-    tintHex = lerpHex(0x1a2848, 0xffb070, t);
-    fogHex = lerpHex(0x0a1020, 0xffa060, t);
-    sunI = 0.3 + t * 1.0; hemiI = 0.22 + t * 0.5; ambI = 0.12 + t * 0.18;
+    tintHex = lerpHex(0x3a4a6a, 0xffb070, t);
+    fogHex = lerpHex(0x1a2030, 0xffa060, t);
+    sunI = 0.3 + t * 1.0; hemiI = 0.30 + t * 0.5; ambI = 0.18 + t * 0.15;
   } else if(hour < 17){
     tintHex = 0xffffff; fogHex = 0xa8c8e0;
-    sunI = 1.4; hemiI = 0.85; ambI = 0.35;
+    sunI = 1.35; hemiI = 0.85; ambI = 0.35;
   } else if(hour < 19){
     const t = (hour - 17) / 2;
     tintHex = lerpHex(0xffffff, 0xff8050, t);
     fogHex = lerpHex(0xa8c8e0, 0xcc8060, t);
-    sunI = 1.4 - t * 0.8; hemiI = 0.85 - t * 0.32; ambI = 0.35 - t * 0.12;
+    sunI = 1.35 - t * 0.8; hemiI = 0.85 - t * 0.32; ambI = 0.35 - t * 0.12;
   } else {
     const t = (hour - 19) / 2;
-    tintHex = lerpHex(0xff8050, 0x1a2848, t);
-    fogHex = lerpHex(0xcc8060, 0x0a1020, t);
-    sunI = 0.6 - t * 0.5; hemiI = 0.53 - t * 0.31; ambI = 0.23 - t * 0.11;
+    tintHex = lerpHex(0xff8050, 0x3a4a6a, t);
+    fogHex = lerpHex(0xcc8060, 0x1a2030, t);
+    sunI = 0.55 - t * 0.4; hemiI = 0.53 - t * 0.23; ambI = 0.23 - t * 0.05;
   }
 
-  sun.intensity = Math.max(0.05, sunI);
-  hemi.intensity = Math.max(0.15, hemiI);
-  ambient.intensity = Math.max(0.1, ambI);
+  sun.intensity = Math.max(0.1, sunI);
+  hemi.intensity = Math.max(0.2, hemiI);
+  ambient.intensity = Math.max(0.15, ambI);
+
+  // Sky dome tint (never black due to MeshBasicMaterial)
   skyMat.color.setHex(tintHex);
   scene.fog.color.setHex(fogHex);
+  // Also set background color to match
+  scene.background.setHex(tintHex);
 
   const isNight = hour < 6.5 || hour > 19;
   if(streetlightLampMat){
@@ -1995,7 +2070,6 @@ function updatePhysics(dt){
     if(turboBoost < 0.1) turboBoost = 0;
   }
 
-  // Turbo allows exceeding max speed by up to 25%
   const boostRatio = Math.min(1, turboBoost / 20);
   const effectiveMax = st.maxSpeed * (1 + boostRatio * 0.25);
   speed = clamp(speed, -MAX_REVERSE, effectiveMax);
@@ -2102,22 +2176,40 @@ function orbitCamera(dt){
   camera.lookAt(0, 30, 0);
 }
 
+// BUG FIX #1: Third-person camera (7.5m behind, 3.2m height) - car always fully visible
 function updateGameCamera(dt){
   const ry = carGroup.rotation.y;
-  const targetX = carGroup.position.x + Math.sin(ry) * 9;
-  const targetY = carGroup.position.y + 4.2;
-  const targetZ = carGroup.position.z + Math.cos(ry) * 9;
 
-  const lf = Math.min(1, dt * 15);
-  camera.position.x += (targetX - camera.position.x) * lf;
-  camera.position.y += (targetY - camera.position.y) * lf;
-  camera.position.z += (targetZ - camera.position.z) * lf;
-
-  camera.lookAt(
-    carGroup.position.x - Math.sin(ry) * 5,
-    carGroup.position.y + 1,
-    carGroup.position.z - Math.cos(ry) * 5
-  );
+  if(cameraMode === 'hood'){
+    // Hood camera (optional with C key)
+    const fwdX = -Math.sin(ry), fwdZ = -Math.cos(ry);
+    const hoodX = carGroup.position.x + fwdX * 1.2;
+    const hoodY = carGroup.position.y + 1.4;
+    const hoodZ = carGroup.position.z + fwdZ * 1.2;
+    const lf = Math.min(1, dt * 20);
+    camera.position.x += (hoodX - camera.position.x) * lf;
+    camera.position.y += (hoodY - camera.position.y) * lf;
+    camera.position.z += (hoodZ - camera.position.z) * lf;
+    camera.lookAt(
+      carGroup.position.x - Math.sin(ry) * 15,
+      carGroup.position.y + 1.2,
+      carGroup.position.z - Math.cos(ry) * 15
+    );
+  } else {
+    // Third-person: 7.5m behind, 3.2m up
+    const targetX = carGroup.position.x + Math.sin(ry) * 7.5;
+    const targetY = carGroup.position.y + 3.2;
+    const targetZ = carGroup.position.z + Math.cos(ry) * 7.5;
+    const lf = Math.min(1, dt * 14);
+    camera.position.x += (targetX - camera.position.x) * lf;
+    camera.position.y += (targetY - camera.position.y) * lf;
+    camera.position.z += (targetZ - camera.position.z) * lf;
+    camera.lookAt(
+      carGroup.position.x - Math.sin(ry) * 3.0,
+      carGroup.position.y + 1.2,
+      carGroup.position.z - Math.cos(ry) * 3.0
+    );
+  }
 }
 
 // ============================================================
@@ -2239,7 +2331,10 @@ function startCircuit(def){
   const dz = cp1.z - cp0.z;
   const spawnHeading = Math.atan2(-dx, -dz);
 
+  // BUG FIX #1: ensure car is built and visible before placing
+  if(carGroup.children.length === 0) rebuildMainCar();
   placeCarOnRoad(cp0.x, cp0.z, spawnHeading);
+  carGroup.visible = true;
 
   currentLap = 1;
   currentCheckpoint = 1;
@@ -2248,7 +2343,6 @@ function startCircuit(def){
 
   gameState = 'playing';
   gameMode = 'circuit';
-  carGroup.visible = true;
   hud.classList.remove('hidden');
   lapPanel.classList.add('visible');
   for(const s of ['screenMain','screenSolo','screenMulti','screenWorkshop','screenSettings']) $(s).classList.add('hidden');
@@ -2262,6 +2356,7 @@ function startFreeRoam(){
   clearCheckpoints();
   activeCircuit = null;
   gameMode = 'free';
+  if(carGroup.children.length === 0) rebuildMainCar();
   const spawn = findSpawnPoint();
   placeCarOnRoad(spawn.x, spawn.z, spawn.angle);
   carGroup.visible = true;
@@ -2291,14 +2386,12 @@ function updateCircuitLogic(dt){
   if(!activeCircuit || gameState !== 'playing') return;
   raceElapsed = (performance.now() - raceStartTime) / 1000;
   updateLapDisplay();
-
   const cp = activeCheckpoints[currentCheckpoint];
   if(!cp) return;
   const d = Math.hypot(carGroup.position.x - cp.x, carGroup.position.z - cp.z);
   if(d < 6){
     const wasCheckpoint = currentCheckpoint;
     currentCheckpoint = (currentCheckpoint + 1) % activeCheckpoints.length;
-
     if(wasCheckpoint === 0 && currentCheckpoint === 1){
       currentLap++;
       if(currentLap > activeCircuit.laps){
@@ -2307,7 +2400,6 @@ function updateCircuitLogic(dt){
       }
       showToast('¡Vuelta ' + currentLap + ' de ' + activeCircuit.laps + '!');
     }
-
     const m = checkpointMeshes[currentCheckpoint];
     if(m){
       m.children.forEach(function(ch){
@@ -2360,7 +2452,6 @@ function buildSoloMenu(){
   freeCard.innerHTML = '<div class="name">Exploración libre</div><div class="info">Conduce por todo Ugao-Miraballes</div>';
   freeCard.addEventListener('click', startFreeRoam);
   container.appendChild(freeCard);
-
   for(const def of CIRCUIT_DEFS){
     const card = document.createElement('button');
     card.className = 'circuit-card';
@@ -2385,7 +2476,6 @@ function buildMultiCircuits(){
     showToast('Circuito: Mapa Aleatorio');
   });
   container.appendChild(randomCard);
-
   for(let i = 0; i < CIRCUIT_DEFS.length; i++){
     const def = CIRCUIT_DEFS[i];
     const card = document.createElement('button');
@@ -2422,7 +2512,6 @@ function buildWorkshopUI(){
   ci.addEventListener('input', function(){
     setCarColor(parseInt(ci.value.substring(1), 16));
   });
-
   buildCarsGrid();
   updatePointsDisplay();
   $('unlockedCount').textContent = unlockedCars.length;
@@ -2502,7 +2591,6 @@ function buildSettingsUI(){
     $('valVolume').textContent = vEl.value + '%';
     localStorage.setItem('ugd_volume', String(settings.volume));
   });
-
   const qEl = $('optQuality');
   qEl.value = settings.quality;
   qEl.addEventListener('change', function(){
@@ -2512,7 +2600,6 @@ function buildSettingsUI(){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, pr));
     showToast('Calidad: ' + (settings.quality === 'high' ? 'Alta' : 'Baja'));
   });
-
   const sEl = $('optSensitivity');
   sEl.value = Math.round(settings.sensitivity * 100);
   $('valSensitivity').textContent = settings.sensitivity.toFixed(2) + 'x';
@@ -2521,7 +2608,6 @@ function buildSettingsUI(){
     $('valSensitivity').textContent = settings.sensitivity.toFixed(2) + 'x';
     localStorage.setItem('ugd_sensitivity', String(settings.sensitivity));
   });
-
   const tEl = $('optTouch');
   tEl.classList.toggle('on', settings.touch);
   tEl.addEventListener('click', function(){
@@ -2616,7 +2702,6 @@ function createRoom(){
   $('roomStatus').textContent = 'Conectando…';
   try { peer = new Peer('ugaodrift-' + code, { debug: 1 }); }
   catch(e){ showToast('PeerJS no disponible'); return; }
-
   peer.on('open', function(){ $('roomStatus').textContent = 'Esperando jugador…'; });
   peer.on('connection', function(connection){
     conn = connection;
@@ -2648,7 +2733,6 @@ function joinRoom(){
   $('roomStatus').textContent = 'Conectando…';
   try { peer = new Peer({ debug: 1 }); }
   catch(e){ showToast('PeerJS no disponible'); return; }
-
   peer.on('open', function(){
     conn = peer.connect('ugaodrift-' + code);
     conn.on('open', function(){
@@ -2691,7 +2775,6 @@ function startMultiplayerGame(){
     startFreeRoam();
   }
   gameMode = 'multi';
-
   const cp0 = activeCheckpoints[0] || { x: 0, z: 0 };
   const cp1 = activeCheckpoints[1] || { x: 0, z: 10 };
   const baseAngle = Math.atan2(-(cp1.x - cp0.x), -(cp1.z - cp0.z));
@@ -2699,7 +2782,6 @@ function startMultiplayerGame(){
   const perpZ = -Math.sin(baseAngle);
   const offset = isHost ? -3 : 3;
   placeCarOnRoad(cp0.x + perpX * offset, cp0.z + perpZ * offset, baseAngle);
-
   if(remoteCar){ scene.remove(remoteCar); remoteCar = null; }
   if(sendInterval) clearInterval(sendInterval);
   sendInterval = setInterval(sendNetworkState, 50);
@@ -2747,33 +2829,28 @@ function updateRemoteCar(dt){
 }
 
 // ============================================================
-//  WORLD BUILD (instant, synchronous)
+//  WORLD BUILD
 // ============================================================
 function buildWorld(){
   buildRoads();
-
   const shoulderMat = new THREE.MeshLambertMaterial({ map: getTex('sidewalk'), side: THREE.DoubleSide });
   const roadMat = new THREE.MeshLambertMaterial({ map: getTex('asphalt'), side: THREE.DoubleSide });
   const dashMat = new THREE.MeshBasicMaterial({ map: getTex('dash'), transparent: true, side: THREE.DoubleSide, depthWrite: false });
-
   createRibbonMesh(shoulderPos, shoulderUV, shoulderMat, 1);
   createRibbonMesh(roadPos, roadUV, roadMat, 2);
   createRibbonMesh(dashPos, dashUV, dashMat, 3);
-
   addJunctionNodes();
   addCrosswalks();
-
   addLandmarks();
   generateBuildings();
   finalizeBuildingMeshes();
-
   addGuardrails();
   generateStreetlights();
   buildStreetlights();
   addHills();
   addGround();
+  buildClouds();       // BUG FIX #2: clouds
   buildMinimap();
-
   worldBuilt = true;
 }
 
@@ -2786,6 +2863,9 @@ function animate(now){
   requestAnimationFrame(animate);
   const dt = Math.min((now - lastTime) / 1000, 0.05);
   lastTime = now;
+
+  // BUG FIX #2: sky follows camera (X, Z) so it's never clipped or black
+  skyMesh.position.set(camera.position.x, 0, camera.position.z);
 
   if(gameState === 'playing'){
     updatePhysics(dt);
@@ -2826,18 +2906,15 @@ $('btnSolo').addEventListener('click', function(){ showScreen('screenSolo'); });
 $('btnMulti').addEventListener('click', function(){ showScreen('screenMulti'); });
 $('btnWorkshop').addEventListener('click', function(){ showScreen('screenWorkshop'); });
 $('btnSettings').addEventListener('click', function(){ showScreen('screenSettings'); });
-
 $('soloBack').addEventListener('click', function(){ showScreen('screenMain'); });
 $('multiBack').addEventListener('click', function(){ disconnectMulti(); showScreen('screenMain'); });
 $('workshopBack').addEventListener('click', function(){ showScreen('screenMain'); rebuildMainCar(); });
 $('settingsBack').addEventListener('click', function(){ showScreen('screenMain'); });
-
 $('btnCreateRoom').addEventListener('click', createRoom);
 $('btnJoinRoom').addEventListener('click', joinRoom);
 $('joinCodeInput').addEventListener('input', function(e){
   e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
 });
-
 $('btnResume').addEventListener('click', resumeGame);
 $('btnQuit').addEventListener('click', quitToMenu);
 $('btnPlayAgain').addEventListener('click', function(){
@@ -2846,7 +2923,6 @@ $('btnPlayAgain').addEventListener('click', function(){
   else startFreeRoam();
 });
 $('btnResultsMenu').addEventListener('click', quitToMenu);
-
 pauseBtn.addEventListener('click', pauseGame);
 resetBtn.addEventListener('click', resetCar);
 lightsBtn.addEventListener('click', toggleLights);
@@ -2861,6 +2937,11 @@ function boot(){
   bindTouchButtons();
 
   buildWorld();
+  // BUG FIX #1: rebuild main car so it exists before gameplay starts
+  rebuildMainCar();
+  // BUG FIX #1: ensure it stays hidden during menu (will become visible on start)
+  carGroup.visible = false;
+
   buildSoloMenu();
   buildMultiCircuits();
 
