@@ -325,47 +325,35 @@ function createSky() {
 }
 
 // ============================================
-// TERRENO Y MONTAÑAS (MAPA REAL DE UGAO)
+// TERRENO Y SUELO URBANO NÍTIDO (TODO EL VALLE)
 // ============================================
 function createTerrain() {
-    const textureLoader = new THREE.TextureLoader();
-    const ugaoTexture = textureLoader.load('ugao-mapa.png');
-    ugaoTexture.colorSpace = THREE.SRGBColorSpace;
-    ugaoTexture.anisotropy = 16;
-
-    // Proporción panorámica exacta de tu captura de Ugao (2400 x 1080 m)
-    const groundGeo = new THREE.PlaneGeometry(1000, 450);
+    // Suelo gigante de césped/valle nítido para que nunca falte mapa
+    const groundGeo = new THREE.PlaneGeometry(6000, 6000);
     const groundMat = new THREE.MeshStandardMaterial({
-        map: ugaoTexture,
-        roughness: 0.9,
+        color: 0x4b7840,
+        roughness: 0.95,
         metalness: 0.0
     });
-
     const ground = new THREE.Mesh(groundGeo, groundMat);
     ground.rotation.x = -Math.PI / 2;
-    ground.position.y = 0;
+    ground.position.y = -0.05;
     ground.receiveShadow = true;
     scene.add(ground);
-        // Textura fina de grano en el suelo para quitar el aspecto liso/borroso
-    const grainCanvas = document.createElement('canvas');
-    grainCanvas.width = 128;
-    grainCanvas.height = 128;
-    const gCtx = grainCanvas.getContext('2d');
-    gCtx.fillStyle = '#808080';
-    gCtx.fillRect(0, 0, 128, 128);
-    for (let i = 0; i < 4000; i++) {
-        const v = 100 + Math.floor(Math.random() * 55);
-        gCtx.fillStyle = `rgb(${v},${v},${v})`;
-        gCtx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2);
-    }
-    const bumpTex = new THREE.CanvasTexture(grainCanvas);
-    bumpTex.wrapS = THREE.RepeatWrapping;
-    bumpTex.wrapT = THREE.RepeatWrapping;
-    bumpTex.repeat.set(400, 180);
-    groundMat.bumpMap = bumpTex;
-    groundMat.bumpScale = 0.08;
 
+    // Zona urbana asfaltada/acera en el centro de Ugao
+    const urbanGeo = new THREE.PlaneGeometry(1600, 1600);
+    const urbanMat = new THREE.MeshStandardMaterial({
+        color: 0x8c8f94,
+        roughness: 0.9
+    });
+    const urban = new THREE.Mesh(urbanGeo, urbanMat);
+    urban.rotation.x = -Math.PI / 2;
+    urban.position.y = -0.02;
+    urban.receiveShadow = true;
+    scene.add(urban);
 }
+
 
 
 
@@ -1557,8 +1545,45 @@ function animate() {
 // ============================================
 window.addEventListener('DOMContentLoaded', init);
 // ============================================
-// EDIFICIOS REALES DE UGAO-MIRABALLES (VARIADOS Y CALIBRADOS)
+// MAPA REAL DE UGAO-MIRABALLES (CALLES, RÍO Y EDIFICIOS)
 // ============================================
+const UGAO_CALIB = {
+    centerLat: 43.1812,
+    centerLon: -2.9012,
+    scale: 1.0,
+    offsetX: 0,
+    offsetZ: 0
+};
+
+function latLonToXZ(lon, lat) {
+    const mPerDegLat = 111320;
+    const mPerDegLon = 111320 * Math.cos(UGAO_CALIB.centerLat * Math.PI / 180);
+    return {
+        x: ((lon - UGAO_CALIB.centerLon) * mPerDegLon) * UGAO_CALIB.scale + UGAO_CALIB.offsetX,
+        z: (-(lat - UGAO_CALIB.centerLat) * mPerDegLat) * UGAO_CALIB.scale + UGAO_CALIB.offsetZ
+    };
+}
+
+function createRoadTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#2b2e33';
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillStyle = '#dcdde1';
+    ctx.fillRect(4, 0, 4, 128);
+    ctx.fillRect(120, 0, 4, 128);
+    ctx.fillStyle = '#f5f6fa';
+    ctx.fillRect(62, 16, 4, 40);
+    ctx.fillRect(62, 80, 4, 40);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
 function createFacadeVariant(wallColor, windowColor, hasBalcony) {
     const canvas = document.createElement('canvas');
     canvas.width = 256;
@@ -1568,27 +1593,26 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
     ctx.fillStyle = wallColor;
     ctx.fillRect(0, 0, 256, 256);
 
-    // Textura sutil de ladrillo o piedra
-    ctx.fillStyle = 'rgba(0,0,0,0.06)';
+    ctx.fillStyle = 'rgba(0,0,0,0.08)';
     for (let y = 0; y < 256; y += 16) ctx.fillRect(0, y, 256, 2);
 
-    // 2 plantas x 2 ventanas por bloque de textura (se repetirá cada ~12m x 7m)
     for (let r = 0; r < 2; r++) {
         for (let c = 0; c < 2; c++) {
             const wx = 26 + c * 128;
             const wy = 24 + r * 128;
             const winW = 68, winH = 74;
 
+            ctx.fillStyle = 'rgba(0,0,0,0.25)';
+            ctx.fillRect(wx - 2, wy + 2, winW + 8, winH + 8);
             ctx.fillStyle = '#f5f6fa';
             ctx.fillRect(wx - 4, wy - 4, winW + 8, winH + 8);
             ctx.fillStyle = windowColor;
             ctx.fillRect(wx, wy, winW, winH);
-            // Persiana
             ctx.fillStyle = '#7f8c8d';
             ctx.fillRect(wx, wy, winW, 18);
 
             if (hasBalcony) {
-                ctx.fillStyle = '#2f3640';
+                ctx.fillStyle = '#1e272e';
                 ctx.fillRect(wx - 8, wy + winH - 18, winW + 16, 20);
             }
         }
@@ -1596,43 +1620,111 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
     const tex = new THREE.CanvasTexture(canvas);
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
-    // Escala real en metros: 1 repetición cada ~12 metros de ancho y ~7 metros de alto
     tex.repeat.set(0.08, 0.14);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
-const UGAO_CALIB = {
-    centerLat: 43.1812,
-    centerLon: -2.9012,
-    scale: 1.0,
-    offsetX: 0,
-    offsetZ: 0
-};
-let ugaoBuildingsGroup = null;
+function buildRibbonGeometry(points, width, yPos) {
+    const positions = [];
+    const uvs = [];
+    const indices = [];
+    let distAcc = 0;
 
-async function loadRealUgaoBuildings() {
+    for (let i = 0; i < points.length; i++) {
+        const p = points[i];
+        let dx = 0, dz = 0;
+        if (i < points.length - 1) {
+            dx += points[i + 1].x - p.x;
+            dz += points[i + 1].z - p.z;
+        }
+        if (i > 0) {
+            dx += p.x - points[i - 1].x;
+            dz += p.z - points[i - 1].z;
+            distAcc += Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z);
+        }
+        const len = Math.hypot(dx, dz) || 1;
+        const nx = (-dz / len) * (width / 2);
+        const nz = (dx / len) * (width / 2);
+
+        positions.push(p.x + nx, yPos, p.z + nz);
+        positions.push(p.x - nx, yPos, p.z - nz);
+        uvs.push(0, distAcc * 0.08);
+        uvs.push(1, distAcc * 0.08);
+
+        if (i < points.length - 1) {
+            const base = i * 2;
+            indices.push(base, base + 1, base + 2);
+            indices.push(base + 1, base + 3, base + 2);
+        }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return geo;
+}
+
+let ugaoWorldGroup = null;
+const roadSpawnPoints = [];
+
+async function loadFullUgaoWorld() {
     try {
-        const res = await fetch('ugao-edificios.geojson');
-        const data = await res.json();
+        if (ugaoWorldGroup) scene.remove(ugaoWorldGroup);
+        ugaoWorldGroup = new THREE.Group();
+        if (typeof buildings !== 'undefined') buildings.length = 0;
+        roadSpawnPoints.length = 0;
 
-        // 4 estilos reales de edificios de Ugao
+        // 1. CARGAR CALLES Y RÍO NERVIÓN
+        const resCalles = await fetch('ugao-calles.geojson');
+        const dataCalles = await resCalles.json();
+
+        const roadMat = new THREE.MeshStandardMaterial({ map: createRoadTexture(), roughness: 0.85 });
+        const riverMat = new THREE.MeshStandardMaterial({ color: 0x1e5f74, roughness: 0.35, metalness: 0.1 });
+        const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
+
+        dataCalles.features.forEach(feat => {
+            if (!feat.geometry || feat.geometry.type !== 'LineString') return;
+            const props = feat.properties || {};
+            const coords = feat.geometry.coordinates;
+            if (coords.length < 2) return;
+
+            const pts = coords.map(c => latLonToXZ(c[0], c[1]));
+            if (Math.abs(pts[0].x) > 1200 || Math.abs(pts[0].z) > 1200) return;
+
+            if (props.waterway === 'river' || props.waterway === 'stream') {
+                const w = props.waterway === 'river' ? 16 : 5;
+                ugaoWorldGroup.add(new THREE.Mesh(buildRibbonGeometry(pts, w, 0.01), riverMat));
+            } else if (validHighways.has(props.highway)) {
+                let roadW = 8.5;
+                if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') roadW = 12;
+                else if (props.highway === 'service') roadW = 5.5;
+
+                const roadMesh = new THREE.Mesh(buildRibbonGeometry(pts, roadW, 0.03), roadMat);
+                roadMesh.receiveShadow = true;
+                ugaoWorldGroup.add(roadMesh);
+
+                if ((props.highway === 'primary' || props.highway === 'secondary' || props.highway === 'residential') &&
+                    Math.abs(pts[0].x) < 250 && Math.abs(pts[0].z) < 250) {
+                    roadSpawnPoints.push(pts[0]);
+                }
+            }
+        });
+
+        // 2. CARGAR EDIFICIOS REALES DE UGAO
+        const resEdif = await fetch('ugao-edificios.geojson');
+        const dataEdif = await resEdif.json();
+
         const matPisosOcre = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dfd0b8', '#273c75', true), roughness: 0.75 });
         const matLadrillo = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#a85846', '#192a56', true), roughness: 0.8 });
         const matBlanco = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dcdde1', '#2f3640', true), roughness: 0.7 });
         const matIndustrial = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#95a5a6', '#353b48', false), roughness: 0.85 });
-
+        const matZocalo = new THREE.MeshStandardMaterial({ color: 0x3b3835, roughness: 0.8 });
         const roofTeja = new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.9 });
         const roofPizarra = new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.9 });
 
-        if (ugaoBuildingsGroup) scene.remove(ugaoBuildingsGroup);
-        ugaoBuildingsGroup = new THREE.Group();
-        if (typeof buildings !== 'undefined') buildings.length = 0;
-
-        const mPerDegLat = 111320;
-        const mPerDegLon = 111320 * Math.cos(UGAO_CALIB.centerLat * Math.PI / 180);
-
-        data.features.forEach((feat, idxFeat) => {
+        dataEdif.features.forEach((feat, idxFeat) => {
             if (!feat.geometry) return;
             let ring = null;
             if (feat.geometry.type === 'Polygon') ring = feat.geometry.coordinates[0];
@@ -1648,69 +1740,62 @@ async function loadRealUgaoBuildings() {
             let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
 
             ring.forEach((coord, idx) => {
-                const x = ((coord[0] - UGAO_CALIB.centerLon) * mPerDegLon) * UGAO_CALIB.scale + UGAO_CALIB.offsetX;
-                const z = (-(coord[1] - UGAO_CALIB.centerLat) * mPerDegLat) * UGAO_CALIB.scale + UGAO_CALIB.offsetZ;
+                const pt = latLonToXZ(coord[0], coord[1]);
+                if (pt.x < minX) minX = pt.x;
+                if (pt.x > maxX) maxX = pt.x;
+                if (pt.z < minZ) minZ = pt.z;
+                if (pt.z > maxZ) maxZ = pt.z;
 
-                if (x < minX) minX = x;
-                if (x > maxX) maxX = x;
-                if (z < minZ) minZ = z;
-                if (z > maxZ) maxZ = z;
-
-                if (idx === 0) shape.moveTo(x, -z);
-                else shape.lineTo(x, -z);
+                if (idx === 0) shape.moveTo(pt.x, -pt.z);
+                else shape.lineTo(pt.x, -pt.z);
             });
 
-            if (maxX < -520 || minX > 520 || maxZ < -240 || minZ > 240) return;
+            if (maxX < -1100 || minX > 1100 || maxZ < -1100 || minZ > 1100) return;
 
-            // Elegir estilo variado según tipo o índice
             let wallMat = matPisosOcre;
             if (isIndustrial) wallMat = matIndustrial;
             else if (idxFeat % 3 === 1) wallMat = matLadrillo;
             else if (idxFeat % 3 === 2) wallMat = matBlanco;
 
             const roofMat = isIndustrial ? roofPizarra : roofTeja;
+            const baseHeight = Math.min(3.2, height);
+            const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: baseHeight, bevelEnabled: false });
+            baseGeo.rotateX(-Math.PI / 2);
+            ugaoWorldGroup.add(new THREE.Mesh(baseGeo, [roofMat, matZocalo]));
 
-            const extrudeGeo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
-            extrudeGeo.rotateX(-Math.PI / 2);
-
-            const mesh = new THREE.Mesh(extrudeGeo, [roofMat, wallMat]);
-            mesh.castShadow = true;
-            mesh.receiveShadow = true;
-            ugaoBuildingsGroup.add(mesh);
+            if (height > baseHeight) {
+                const upperGeo = new THREE.ExtrudeGeometry(shape, { depth: height - baseHeight, bevelEnabled: false });
+                upperGeo.rotateX(-Math.PI / 2);
+                const upperMesh = new THREE.Mesh(upperGeo, [roofMat, wallMat]);
+                upperMesh.position.y = baseHeight;
+                ugaoWorldGroup.add(upperMesh);
+            }
 
             if (typeof buildings !== 'undefined') {
                 buildings.push({
-                    minX: minX - 0.8,
-                    maxX: maxX + 0.8,
-                    minZ: minZ - 0.8,
-                    maxZ: maxZ + 0.8
+                    minX: minX - 0.7,
+                    maxX: maxX + 0.7,
+                    minZ: minZ - 0.7,
+                    maxZ: maxZ + 0.7
                 });
             }
         });
 
-        scene.add(ugaoBuildingsGroup);
+        scene.add(ugaoWorldGroup);
 
-        // Colocar el coche automáticamente en una calle libre (sin chocar al nacer)
-        if (typeof carState !== 'undefined' && typeof buildings !== 'undefined') {
-            const testSpots = [
-                { x: 0, z: 25 }, { x: 20, z: 0 }, { x: -25, z: 15 },
-                { x: 40, z: -20 }, { x: -40, z: -20 }, { x: 0, z: -35 }
-            ];
-            for (const spot of testSpots) {
-                const blocked = buildings.some(b => spot.x > b.minX && spot.x < b.maxX && spot.z > b.minZ && spot.z < b.maxZ);
-                if (!blocked) {
-                    carState.x = spot.x;
-                    carState.z = spot.z;
-                    break;
-                }
-            }
+        // 3. APARECER EN UNA CARRETERA REAL DE UGAO
+        if (typeof carState !== 'undefined' && roadSpawnPoints.length > 0) {
+            roadSpawnPoints.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+            const spawn = roadSpawnPoints[0];
+            carState.x = spawn.x;
+            carState.z = spawn.z;
         }
     } catch (err) {
-        console.error('Error cargando ugao-edificios.geojson:', err);
+        console.error('Error cargando el mundo real de Ugao:', err);
     }
 }
 
-setTimeout(loadRealUgaoBuildings, 1200);
+setTimeout(loadFullUgaoWorld, 1000);      
 
 </script>
 <script type="module" src="./main.js"></script>
