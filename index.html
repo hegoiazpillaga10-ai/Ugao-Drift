@@ -334,7 +334,7 @@ function createTerrain() {
     ugaoTexture.anisotropy = 16;
 
     // Proporción panorámica exacta de tu captura de Ugao (2400 x 1080 m)
-    const groundGeo = new THREE.PlaneGeometry(2400, 1080);
+    const groundGeo = new THREE.PlaneGeometry(1000, 450);
     const groundMat = new THREE.MeshStandardMaterial({
         map: ugaoTexture,
         roughness: 0.9,
