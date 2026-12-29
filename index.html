@@ -196,7 +196,7 @@ function init() {
     document.body.appendChild(renderer.domElement);
 
     // Fog
-    scene.fog = new THREE.FogExp2(0x8ba8b5, 0.0015);
+    scene.fog = new THREE.FogExp2(0x8ba8b5, 0.0003);
 
     updateLoadBar(20, 'Configurando iluminación...');
     setupLighting();
@@ -206,10 +206,10 @@ function init() {
 
     updateLoadBar(40, 'Generando terreno y montañas...');
     createTerrain();
-    createMountains();
+    //createMountains();
 
     updateLoadBar(50, 'Cargando mapa de Ugao...');
-    loadMap();
+    //loadMap();
 
     updateLoadBar(70, 'Construyendo coche...');
     createCar();
