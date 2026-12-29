@@ -1537,118 +1537,134 @@ function animate() {
 // ============================================
 window.addEventListener('DOMContentLoaded', init);
 // ============================================
-// MODO EDITOR DE EDIFICIOS 3D SOBRE EL MAPA
+// EDIFICIOS REALES DE UGAO-MIRABALLES (GEOJSON)
 // ============================================
-const ugaoBuildings = [
-    // Aquí pegarás luego los edificios que crees con el editor
-];
+function createUgaoFacadeTexture() {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    const ctx = canvas.getContext('2d');
 
-let editorMode = false;
-let buildW = 14, buildD = 14, buildH = 12, buildRot = 0;
-let editorCamX = 0, editorCamZ = 0, editorCamY = 180;
-const editorKeys = {};
+    // Fachada tono piedra / ocre típico vasco
+    ctx.fillStyle = '#e3d5be';
+    ctx.fillRect(0, 0, 256, 256);
 
-function createBuildingMesh(x, z, w, d, h, rot) {
-    const geo = new THREE.BoxGeometry(w, h, d);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xd9cbb8, roughness: 0.8 });
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(x, h / 2, z);
-    mesh.rotation.y = rot;
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
+    // Textura sutil de muro
+    ctx.fillStyle = 'rgba(0,0,0,0.04)';
+    for (let y = 0; y < 256; y += 8) ctx.fillRect(0, y, 256, 1);
 
-    const roofGeo = new THREE.BoxGeometry(w + 0.6, 0.8, d + 0.6);
-    const roofMat = new THREE.MeshStandardMaterial({ color: 0x6e3b2e, roughness: 0.9 });
-    const roof = new THREE.Mesh(roofGeo, roofMat);
-    roof.position.set(x, h + 0.4, z);
-    roof.rotation.y = rot;
-    scene.add(roof);
-}
-
-setTimeout(() => {
-    ugaoBuildings.forEach(b => createBuildingMesh(b.x, b.z, b.w, b.d, b.h, b.rot));
-}, 1000);
-
-function updateEditorCamera() {
-    const speed = 2.5;
-    if (editorKeys['w']) editorCamZ -= speed;
-    if (editorKeys['s']) editorCamZ += speed;
-    if (editorKeys['a']) editorCamX -= speed;
-    if (editorKeys['d']) editorCamX += speed;
-    if (editorKeys['z']) editorCamY = Math.max(40, editorCamY - 3);
-    if (editorKeys['x']) editorCamY = Math.min(400, editorCamY + 3);
-    camera.position.set(editorCamX, editorCamY, editorCamZ + 5);
-    camera.lookAt(editorCamX, 0, editorCamZ);
-}
-
-const editorBtn = document.createElement('button');
-editorBtn.innerText = '🏗️ Editor Edificios: OFF';
-editorBtn.style.cssText = 'position:fixed;top:15px;left:15px;z-index:9999;padding:10px 14px;background:#222;color:#fff;border:2px solid #00ffcc;border-radius:8px;font-weight:bold;cursor:pointer;';
-document.body.appendChild(editorBtn);
-
-const exportBtn = document.createElement('button');
-exportBtn.innerText = '📋 Copiar Edificios';
-exportBtn.style.cssText = 'position:fixed;top:60px;left:15px;z-index:9999;padding:8px 12px;background:#00aa66;color:#fff;border:none;border-radius:8px;font-weight:bold;cursor:pointer;display:none;';
-document.body.appendChild(exportBtn);
-
-const helpDiv = document.createElement('div');
-helpDiv.innerHTML = '<b>MODO EDITOR:</b> Clic = Poner casa | WASD = Mover cámara | Z/X = Zoom<br>Flechas = Ancho/Largo | Q/E = Girar | R/F = Altura';
-helpDiv.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:9999;background:rgba(0,0,0,0.85);color:#00ffcc;padding:10px 18px;border-radius:8px;font-family:sans-serif;font-size:13px;display:none;text-align:center;';
-document.body.appendChild(helpDiv);
-
-editorBtn.onclick = () => {
-    editorMode = !editorMode;
-    editorBtn.innerText = editorMode ? '🏗️ Editor Edificios: ON' : '🏗️ Editor Edificios: OFF';
-    exportBtn.style.display = editorMode ? 'block' : 'none';
-    helpDiv.style.display = editorMode ? 'block' : 'none';
-};
-
-exportBtn.onclick = () => {
-    navigator.clipboard.writeText(JSON.stringify(ugaoBuildings, null, 2));
-    alert('¡Edificios copiados! Pégalos dentro de const ugaoBuildings = [...] en tu index.html');
-};
-
-window.addEventListener('keydown', (e) => {
-    const k = e.key.toLowerCase();
-    editorKeys[k] = true;
-    if (!editorMode) return;
-    if (e.key === 'ArrowRight') buildW += 2;
-    if (e.key === 'ArrowLeft') buildW = Math.max(4, buildW - 2);
-    if (e.key === 'ArrowUp') buildD += 2;
-    if (e.key === 'ArrowDown') buildD = Math.max(4, buildD - 2);
-    if (k === 'q') buildRot += 0.15;
-    if (k === 'e') buildRot -= 0.15;
-    if (k === 'r') buildH += 2;
-    if (k === 'f') buildH = Math.max(4, buildH - 2);
-});
-
-window.addEventListener('keyup', (e) => {
-    editorKeys[e.key.toLowerCase()] = false;
-});
-
-const raycaster = new THREE.Raycaster();
-const mouse = new THREE.Vector2();
-
-window.addEventListener('click', (e) => {
-    if (!editorMode || e.target.tagName === 'BUTTON') return;
-    mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
-    mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
-    raycaster.setFromCamera(mouse, camera);
-    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const target = new THREE.Vector3();
-    raycaster.ray.intersectPlane(plane, target);
-    if (target) {
-        const b = {
-            x: Math.round(target.x * 10) / 10,
-            z: Math.round(target.z * 10) / 10,
-            w: buildW, d: buildD, h: buildH,
-            rot: Math.round(buildRot * 100) / 100
-        };
-        ugaoBuildings.push(b);
-        createBuildingMesh(b.x, b.z, b.w, b.d, b.h, b.rot);
+    // Ventanas y balcones por plantas
+    const rows = 4, cols = 4;
+    const padX = 16, padY = 18;
+    const winW = 34, winH = 38;
+    for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+            const wx = padX + c * 60;
+            const wy = padY + r * 60;
+            // Marco blanco
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(wx - 2, wy - 2, winW + 4, winH + 4);
+            // Cristal oscuro reflejo
+            ctx.fillStyle = '#2b3e50';
+            ctx.fillRect(wx, wy, winW, winH);
+            // Persiana enrollada arriba
+            ctx.fillStyle = '#7f8c8d';
+            ctx.fillRect(wx, wy, winW, 9);
+            // Barandilla de balcón
+            ctx.fillStyle = '#1e272e';
+            ctx.fillRect(wx - 4, wy + winH - 10, winW + 8, 12);
+        }
     }
-});
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+// Parámetros de calibración para alinear los edificios encima de ugao-mapa.png
+const UGAO_CALIB = {
+    centerLat: 43.1812,
+    centerLon: -2.9012,
+    scale: 1.0,
+    offsetX: 0,
+    offsetZ: 0
+};
+let ugaoBuildingsGroup = null;
+
+async function loadRealUgaoBuildings() {
+    try {
+        const res = await fetch('ugao-edificios.geojson');
+        const data = await res.json();
+        const facadeTex = createUgaoFacadeTexture();
+        const wallMat = new THREE.MeshStandardMaterial({ map: facadeTex, roughness: 0.75 });
+        const roofMat = new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.9 });
+
+        if (ugaoBuildingsGroup) scene.remove(ugaoBuildingsGroup);
+        ugaoBuildingsGroup = new THREE.Group();
+        if (typeof buildings !== 'undefined') buildings.length = 0;
+
+        const mPerDegLat = 111320;
+        const mPerDegLon = 111320 * Math.cos(UGAO_CALIB.centerLat * Math.PI / 180);
+
+        data.features.forEach(feat => {
+            if (!feat.geometry) return;
+            let ring = null;
+            if (feat.geometry.type === 'Polygon') ring = feat.geometry.coordinates[0];
+            else if (feat.geometry.type === 'MultiPolygon') ring = feat.geometry.coordinates[0][0];
+            if (!ring || ring.length < 3) return;
+
+            const props = feat.properties || {};
+            const levels = parseInt(props['building:levels']) || (props.building === 'church' ? 6 : (props.building === 'industrial' ? 3 : 4));
+            const height = parseFloat(props.height) || (levels * 3.3);
+
+            const shape = new THREE.Shape();
+            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+
+            ring.forEach((coord, idx) => {
+                const x = ((coord[0] - UGAO_CALIB.centerLon) * mPerDegLon) * UGAO_CALIB.scale + UGAO_CALIB.offsetX;
+                const z = (-(coord[1] - UGAO_CALIB.centerLat) * mPerDegLat) * UGAO_CALIB.scale + UGAO_CALIB.offsetZ;
+
+                if (x < minX) minX = x;
+                if (x > maxX) maxX = x;
+                if (z < minZ) minZ = z;
+                if (z > maxZ) maxZ = z;
+
+                // En Shape 2D usamos (x, -z) para que al rotar -PI/2 quede exacto en (x, z)
+                if (idx === 0) shape.moveTo(x, -z);
+                else shape.lineTo(x, -z);
+            });
+
+            // Ignorar edificios fuera del mapa aéreo (1000x450)
+            if (maxX < -520 || minX > 520 || maxZ < -240 || minZ > 240) return;
+
+            const extrudeGeo = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false });
+            extrudeGeo.rotateX(-Math.PI / 2);
+
+            const mesh = new THREE.Mesh(extrudeGeo, [roofMat, wallMat]);
+            mesh.castShadow = true;
+            mesh.receiveShadow = true;
+            ugaoBuildingsGroup.add(mesh);
+
+            // Añadir caja de colisión real para el coche (línea 1160)
+            if (typeof buildings !== 'undefined') {
+                buildings.push({
+                    minX: minX - 1.2,
+                    maxX: maxX + 1.2,
+                    minZ: minZ - 1.2,
+                    maxZ: maxZ + 1.2
+                });
+            }
+        });
+
+        scene.add(ugaoBuildingsGroup);
+        console.log('Edificios reales de Ugao cargados:', ugaoBuildingsGroup.children.length);
+    } catch (err) {
+        console.error('Error cargando ugao-edificios.geojson:', err);
+    }
+}
+
+setTimeout(loadRealUgaoBuildings, 1200);
 
 </script>
 <script type="module" src="./main.js"></script>
