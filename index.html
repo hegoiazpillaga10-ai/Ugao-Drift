@@ -94,6 +94,8 @@ canvas { display: block; }
 <div class="setting-row"><label>Volumen Motor</label><input type="range" id="volume-slider" min="0" max="100" value="70"></div>
 <div class="setting-row"><label>Controles Táctiles</label><select id="touch-select"><option value="auto">Auto</option><option value="on">Siempre</option><option value="off">Nunca</option></select></div>
 <div class="setting-row"><label>Cargar JSON manual</label><input type="file" id="json-upload" accept=".json" style="color:#fff"></div>
+ <div class="setting-row"><label>Sensibilidad Giro (<span id="sens-val">100</span>%)</label><input type="range" id="sensitivity-slider" min="25" max="150" value="100" oninput="document.getElementById('sens-val').innerText=this.value; window.steerSensitivity=this.value/100;"></div>
+
 <button class="back-panel-btn" onclick="closeSettings()">← Volver</button>
 </div>
 
@@ -325,34 +327,66 @@ function createSky() {
 }
 
 // ============================================
-// TERRENO Y SUELO URBANO NÍTIDO (TODO EL VALLE)
+// RELIEVE REAL DE UGAO-MIRABALLES (VALLE DEL NERVIÓN Y LADERAS)
 // ============================================
+function getUgaoElevation(x, z) {
+    // El río Nervión cruza Ugao ligeramente diagonal de sur-sureste a norte-noroeste
+    const valleyAxisX = -z * 0.16;
+    const distFromValley = Math.abs(x - valleyAxisX);
+
+    // Fondo plano del valle donde está el centro, río y vías (~115m de ancho a cada lado)
+    let h = 0;
+    if (distFromValley > 115) {
+        const d = distFromValley - 115;
+        // Subida realista hacia Udiarraga/Leitoki (oeste) y Torre de Ugao/Markio (este)
+        h += Math.pow(d / 320, 1.38) * 38;
+    }
+
+    // Ondulaciones naturales de las laderas y barrios altos de Ugao
+    h += Math.sin(x * 0.006) * Math.cos(z * 0.005) * 4.5 * Math.min(1, distFromValley / 180);
+    // Pendiente suave del cauce del Nervión de sur (+z) a norte (-z)
+    h += (z / 1200) * 3.5;
+
+    return Math.max(-0.5, h);
+}
+
 function createTerrain() {
-    // Suelo gigante de césped/valle nítido para que nunca falte mapa
-    const groundGeo = new THREE.PlaneGeometry(6000, 6000);
-    const groundMat = new THREE.MeshStandardMaterial({
-        color: 0x4b7840,
-        roughness: 0.95,
-        metalness: 0.0
-    });
+    // Terreno subdividido (120x120) para moldear las cuestas reales de Ugao con altos FPS
+    const size = 2800;
+    const segs = 120;
+    const groundGeo = new THREE.PlaneGeometry(size, size, segs, segs);
+    groundGeo.rotateX(-Math.PI / 2);
+
+    const pos = groundGeo.attributes.position;
+    const colors = [];
+    const c = new THREE.Color();
+
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const y = getUgaoElevation(x, z);
+        pos.setY(i, y);
+
+        // Gris urbano en el fondo del valle y verde bosque en las laderas
+        const valleyAxisX = -z * 0.16;
+        const dist = Math.abs(x - valleyAxisX);
+        if (dist < 240 && Math.abs(z) < 750) {
+            c.setHex(0x888b90);
+        } else {
+            c.setHSL(0.28, 0.45, 0.27 + Math.min(0.12, y * 0.002));
+        }
+        colors.push(c.r, c.g, c.b);
+    }
+
+    groundGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    groundGeo.computeVertexNormals();
+
+    const groundMat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const ground = new THREE.Mesh(groundGeo, groundMat);
-    ground.rotation.x = -Math.PI / 2;
-    ground.position.y = -0.05;
     ground.receiveShadow = true;
     scene.add(ground);
-
-    // Zona urbana asfaltada/acera en el centro de Ugao
-    const urbanGeo = new THREE.PlaneGeometry(1600, 1600);
-    const urbanMat = new THREE.MeshStandardMaterial({
-        color: 0x8c8f94,
-        roughness: 0.9
-    });
-    const urban = new THREE.Mesh(urbanGeo, urbanMat);
-    urban.rotation.x = -Math.PI / 2;
-    urban.position.y = -0.02;
-    urban.receiveShadow = true;
-    scene.add(urban);
 }
+
 
 
 
@@ -1132,7 +1166,9 @@ function updateCar(dt) {
     carState.speed = Math.max(-30, Math.min(maxSpd, carState.speed));
 
     // Dirección
-    const turnAmount = CONFIG.turnSpeed * dt * (carState.speed / CONFIG.maxSpeed);
+    const sens = window.steerSensitivity || 1.0;
+const turnAmount = CONFIG.turnSpeed * sens * dt * (carState.speed / CONFIG.maxSpeed);
+
     if (leftInput) carState.angle += turnAmount;
     if (rightInput) carState.angle -= turnAmount;
 
@@ -1177,12 +1213,18 @@ function updateCar(dt) {
         carState.z = newZ;
     }
 
-    // Actualizar mesh
-    car.position.set(carState.x, 0, carState.z);
-    car.rotation.y = carState.angle;
+   // Actualizar mesh con desnivel real de Ugao y puentes
+const groundY = (typeof getDriveSurfaceY === 'function') ? getDriveSurfaceY(carState.x, carState.z) : 0;
+car.position.set(carState.x, groundY, carState.z);
+car.rotation.y = carState.angle;
 
-    // Inclinación en derrape
-    car.rotation.z = carState.drift * 0.05 * (leftInput ? 1 : rightInput ? -1 : 0);
+// Inclinación por pendiente (cuestas de Ugao) y derrape
+if (typeof getDriveSurfaceY === 'function') {
+    const fY = getDriveSurfaceY(carState.x + Math.sin(carState.angle) * 2.2, carState.z + Math.cos(carState.angle) * 2.2);
+    const bY = getDriveSurfaceY(carState.x - Math.sin(carState.angle) * 2.2, carState.z - Math.cos(carState.angle) * 2.2);
+    car.rotation.x = -Math.atan2(fY - bY, 4.4);
+}
+car.rotation.z = carState.drift * 0.05 * (leftInput ? 1 : rightInput ? -1 : 0);
 
     // Rotar ruedas
     if (car.userData.wheels) {
@@ -1545,7 +1587,7 @@ function animate() {
 // ============================================
 window.addEventListener('DOMContentLoaded', init);
 // ============================================
-// MAPA REAL DE UGAO-MIRABALLES (CALLES, RÍO Y EDIFICIOS)
+// MAPA REAL DE UGAO-MIRABALLES (RELIEVE REAL, PUENTES TRANSITABLES Y CRUCES LIMPIOS)
 // ============================================
 const UGAO_CALIB = {
     centerLat: 43.1812,
@@ -1564,6 +1606,31 @@ function latLonToXZ(lon, lat) {
     };
 }
 
+// Registro de tramos de puentes con rampa para que el coche pueda subir y bajar por ellos
+const bridgeSegments = [];
+
+function getDriveSurfaceY(x, z) {
+    const baseH = (typeof getUgaoElevation === 'function') ? getUgaoElevation(x, z) : 0;
+    let maxH = baseH;
+    for (let i = 0; i < bridgeSegments.length; i++) {
+        const seg = bridgeSegments.at(i);
+        const dx = seg.x2 - seg.x1;
+        const dz = seg.z2 - seg.z1;
+        const lenSq = dx * dx + dz * dz;
+        if (lenSq < 0.01) continue;
+        let t = ((x - seg.x1) * dx + (z - seg.z1) * dz) / lenSq;
+        t = Math.max(0, Math.min(1, t));
+        const px = seg.x1 + t * dx;
+        const pz = seg.z1 + t * dz;
+        const dist = Math.hypot(x - px, z - pz);
+        if (dist <= seg.halfW) {
+            const bridgeH = seg.y1 + t * (seg.y2 - seg.y1);
+            if (bridgeH > maxH) maxH = bridgeH;
+        }
+    }
+    return maxH;
+}
+
 function createRoadTexture() {
     const canvas = document.createElement('canvas');
     canvas.width = 128;
@@ -1571,9 +1638,6 @@ function createRoadTexture() {
     const ctx = canvas.getContext('2d');
     ctx.fillStyle = '#2b2e33';
     ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = '#dcdde1';
-    ctx.fillRect(4, 0, 4, 128);
-    ctx.fillRect(120, 0, 4, 128);
     ctx.fillStyle = '#f5f6fa';
     ctx.fillRect(62, 16, 4, 40);
     ctx.fillRect(62, 80, 4, 40);
@@ -1589,10 +1653,8 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
     canvas.width = 256;
     canvas.height = 256;
     const ctx = canvas.getContext('2d');
-
     ctx.fillStyle = wallColor;
     ctx.fillRect(0, 0, 256, 256);
-
     ctx.fillStyle = 'rgba(0,0,0,0.08)';
     for (let y = 0; y < 256; y += 16) ctx.fillRect(0, y, 256, 2);
 
@@ -1601,7 +1663,6 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
             const wx = 26 + c * 128;
             const wy = 24 + r * 128;
             const winW = 68, winH = 74;
-
             ctx.fillStyle = 'rgba(0,0,0,0.25)';
             ctx.fillRect(wx - 2, wy + 2, winW + 8, winH + 8);
             ctx.fillStyle = '#f5f6fa';
@@ -1610,7 +1671,6 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
             ctx.fillRect(wx, wy, winW, winH);
             ctx.fillStyle = '#7f8c8d';
             ctx.fillRect(wx, wy, winW, 18);
-
             if (hasBalcony) {
                 ctx.fillStyle = '#1e272e';
                 ctx.fillRect(wx - 8, wy + winH - 18, winW + 16, 20);
@@ -1625,34 +1685,37 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
     return tex;
 }
 
-function buildRibbonGeometry(points, width, yPos) {
+// Cinta adaptada al relieve real (cada punto lleva su propia altura Y)
+function buildRibbon3D(pts3D, width) {
     const positions = [];
     const uvs = [];
     const indices = [];
     let distAcc = 0;
 
-    for (let i = 0; i < points.length; i++) {
-        const p = points[i];
+    for (let i = 0; i < pts3D.length; i++) {
+        const p = pts3D.at(i);
         let dx = 0, dz = 0;
-        if (i < points.length - 1) {
-            dx += points[i + 1].x - p.x;
-            dz += points[i + 1].z - p.z;
+        if (i < pts3D.length - 1) {
+            const next = pts3D.at(i + 1);
+            dx += next.x - p.x;
+            dz += next.z - p.z;
         }
         if (i > 0) {
-            dx += p.x - points[i - 1].x;
-            dz += p.z - points[i - 1].z;
-            distAcc += Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z);
+            const prev = pts3D.at(i - 1);
+            dx += p.x - prev.x;
+            dz += p.z - prev.z;
+            distAcc += Math.hypot(p.x - prev.x, p.z - prev.z);
         }
         const len = Math.hypot(dx, dz) || 1;
         const nx = (-dz / len) * (width / 2);
         const nz = (dx / len) * (width / 2);
 
-        positions.push(p.x + nx, yPos, p.z + nz);
-        positions.push(p.x - nx, yPos, p.z - nz);
+        positions.push(p.x + nx, p.y, p.z + nz);
+        positions.push(p.x - nx, p.y, p.z - nz);
         uvs.push(0, distAcc * 0.08);
         uvs.push(1, distAcc * 0.08);
 
-        if (i < points.length - 1) {
+        if (i < pts3D.length - 1) {
             const base = i * 2;
             indices.push(base, base + 1, base + 2);
             indices.push(base + 1, base + 3, base + 2);
@@ -1666,12 +1729,29 @@ function buildRibbonGeometry(points, width, yPos) {
     return geo;
 }
 
+// Subdividir segmentos largos para que sigan suavemente las cuestas de Ugao
+function subdivideLine(pts2D, stepMax) {
+    const out = [];
+    for (let i = 0; i < pts2D.length - 1; i++) {
+        const a = pts2D.at(i);
+        const b = pts2D.at(i + 1);
+        const d = Math.hypot(b.x - a.x, b.z - a.z);
+        const steps = Math.max(1, Math.ceil(d / stepMax));
+        for (let s = 0; s < steps; s++) {
+            const t = s / steps;
+            out.push({ x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t });
+        }
+    }
+    out.push(pts2D.at(-1));
+    return out;
+}
+
 let ugaoWorldGroup = null;
 const roadSpawnPoints = [];
 
 function createValleyMountainsAndForest(group) {
-    // 1. Anillo de montes rodeando el valle de Ugao (sin invadir el pueblo)
-    const ringGeo = new THREE.RingGeometry(850, 2800, 72, 16);
+    // Montes cercanos rodeando el valle (desde 560m) repletos de árboles frondosos
+    const ringGeo = new THREE.RingGeometry(560, 2600, 80, 18);
     ringGeo.rotateX(-Math.PI / 2);
     const pos = ringGeo.attributes.position;
     const colors = [];
@@ -1680,32 +1760,31 @@ function createValleyMountainsAndForest(group) {
         const x = pos.getX(i);
         const z = pos.getZ(i);
         const dist = Math.hypot(x, z);
-        const t = Math.max(0, Math.min(1, (dist - 850) / 1950));
-        const ridge = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 95 +
-                      Math.sin(x * 0.008 + z * 0.006) * 45 + 35;
-        const h = Math.pow(t, 1.35) * (240 + ridge);
+        const baseY = (typeof getUgaoElevation === 'function') ? getUgaoElevation(x, z) : 0;
+        const t = Math.max(0, Math.min(1, (dist - 560) / 2040));
+        const ridge = Math.sin(x * 0.0035) * Math.cos(z * 0.0035) * 85 +
+                      Math.sin(x * 0.009 + z * 0.007) * 40 + 30;
+        const h = baseY + Math.pow(t, 1.3) * (230 + ridge);
         pos.setY(i, h);
 
         const c = new THREE.Color();
-        c.setHSL(0.28 + Math.sin(x * 0.01) * 0.03, 0.45, 0.22 + t * 0.1);
+        c.setHSL(0.28 + Math.sin(x * 0.01) * 0.03, 0.48, 0.23 + t * 0.1);
         colors.push(c.r, c.g, c.b);
     }
     ringGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     ringGeo.computeVertexNormals();
 
-    const mountMat = new THREE.MeshLambertMaterial({ vertexColors: true });
-    const mountains = new THREE.Mesh(ringGeo, mountMat);
-    group.add(mountains);
+    group.add(new THREE.Mesh(ringGeo, new THREE.MeshLambertMaterial({ vertexColors: true })));
 
-    // 2. Montes repletos de vegetación (1.400 árboles frondosos en InstancedMesh = 0 lag)
-    const treeCount = 1400;
-    const trunkGeo = new THREE.CylinderGeometry(0.4, 0.7, 5, 6);
-    trunkGeo.translate(0, 2.5, 0);
+    // 1.800 árboles frondosos en los montes (InstancedMesh = 0 lag en Chromebook)
+    const treeCount = 1800;
+    const trunkGeo = new THREE.CylinderGeometry(0.45, 0.75, 5.5, 6);
+    trunkGeo.translate(0, 2.75, 0);
     const trunkMat = new THREE.MeshLambertMaterial({ color: 0x4a3525 });
 
-    const crownGeo = new THREE.IcosahedronGeometry(4.2, 1);
+    const crownGeo = new THREE.IcosahedronGeometry(4.6, 1);
     crownGeo.scale(1.15, 0.9, 1.15);
-    crownGeo.translate(0, 6.8, 0);
+    crownGeo.translate(0, 7.2, 0);
     const crownMat = new THREE.MeshLambertMaterial({ color: 0x2d5a27 });
 
     const trunksInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
@@ -1715,15 +1794,16 @@ function createValleyMountainsAndForest(group) {
 
     for (let i = 0; i < treeCount; i++) {
         const angle = Math.random() * Math.PI * 2;
-        const dist = 880 + Math.random() * 1650;
+        const dist = 580 + Math.random() * 1750;
         const x = Math.cos(angle) * dist;
         const z = Math.sin(angle) * dist;
-        const t = Math.max(0, Math.min(1, (dist - 850) / 1950));
-        const ridge = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 95 +
-                      Math.sin(x * 0.008 + z * 0.006) * 45 + 35;
-        const y = Math.pow(t, 1.35) * (240 + ridge) - 0.5;
+        const baseY = (typeof getUgaoElevation === 'function') ? getUgaoElevation(x, z) : 0;
+        const t = Math.max(0, Math.min(1, (dist - 560) / 2040));
+        const ridge = Math.sin(x * 0.0035) * Math.cos(z * 0.0035) * 85 +
+                      Math.sin(x * 0.009 + z * 0.007) * 40 + 30;
+        const y = baseY + Math.pow(t, 1.3) * (230 + ridge) - 0.6;
 
-        const scale = 0.9 + Math.random() * 1.1;
+        const scale = 0.95 + Math.random() * 1.15;
         dummy.position.set(x, y, z);
         dummy.rotation.y = Math.random() * Math.PI * 2;
         dummy.scale.set(scale, scale * (0.9 + Math.random() * 0.4), scale);
@@ -1731,8 +1811,7 @@ function createValleyMountainsAndForest(group) {
 
         trunksInst.setMatrixAt(i, dummy.matrix);
         crownsInst.setMatrixAt(i, dummy.matrix);
-
-        tone.setHSL(0.26 + Math.random() * 0.07, 0.5, 0.24 + Math.random() * 0.14);
+        tone.setHSL(0.26 + Math.random() * 0.07, 0.52, 0.24 + Math.random() * 0.14);
         crownsInst.setColorAt(i, tone);
     }
     group.add(trunksInst);
@@ -1740,9 +1819,8 @@ function createValleyMountainsAndForest(group) {
 }
 
 function addUrbanTreesAndLamps(group, treeSpots, lampSpots) {
-    // Árboles urbanos detallados (tronco + copa frondosa)
     if (treeSpots.length > 0) {
-        const count = Math.min(treeSpots.length, 260);
+        const count = Math.min(treeSpots.length, 280);
         const trunkGeo = new THREE.CylinderGeometry(0.18, 0.32, 3.2, 7);
         trunkGeo.translate(0, 1.6, 0);
         const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
@@ -1758,8 +1836,9 @@ function addUrbanTreesAndLamps(group, treeSpots, lampSpots) {
 
         for (let i = 0; i < count; i++) {
             const pt = treeSpots.at(i);
+            const y = (typeof getUgaoElevation === 'function') ? getUgaoElevation(pt.x, pt.z) : 0;
             const s = 0.85 + (i % 5) * 0.12;
-            dummy.position.set(pt.x, 0, pt.z);
+            dummy.position.set(pt.x, y, pt.z);
             dummy.rotation.y = i * 1.7;
             dummy.scale.set(s, s, s);
             dummy.updateMatrix();
@@ -1772,133 +1851,144 @@ function addUrbanTreesAndLamps(group, treeSpots, lampSpots) {
         group.add(crowns);
     }
 
-    // Farolas estilizadas justas (solo avenidas y cada ~48m)
-    if (lampSpots.length > 0) {
-        const count = Math.min(lampSpots.length, 140);
-        const poleGeo = new THREE.CylinderGeometry(0.08, 0.14, 6.5, 6);
-        poleGeo.translate(0, 3.25, 0);
-        const poleMat = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
-
-        const bulbGeo = new THREE.BoxGeometry(0.9, 0.18, 0.35);
-        bulbGeo.translate(0.45, 6.5, 0);
-        const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
-
-        const poles = new THREE.InstancedMesh(poleGeo, poleMat, count);
-        const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, count);
-        const dummy = new THREE.Object3D();
-
-        for (let i = 0; i < count; i++) {
-            const l = lampSpots.at(i);
-            dummy.position.set(l.x, 0, l.z);
-            dummy.rotation.y = l.angle;
-            dummy.scale.set(1, 1, 1);
-            dummy.updateMatrix();
-            poles.setMatrixAt(i, dummy.matrix);
-            bulbs.setMatrixAt(i, dummy.matrix);
-        }
-        group.add(poles);
-        group.add(bulbs);
-    }
+Erabili kontuz kodea.
+if (lampSpots.length > 0) {
+const count = Math.min(lampSpots.length, 130);
+const poleGeo = new THREE.CylinderGeometry(0.08, 0.14, 6.5, 6);
+poleGeo.translate(0, 3.25, 0);
+const poleMat = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
+const bulbGeo = new THREE.BoxGeometry(0.9, 0.18, 0.35);
+bulbGeo.translate(0.45, 6.5, 0);
+const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+const poles = new THREE.InstancedMesh(poleGeo, poleMat, count);
+const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, count);
+const dummy = new THREE.Object3D();
+for (let i = 0; i < count; i++) {
+const l = lampSpots.at(i);
+const y = (typeof getUgaoElevation === 'function') ? getUgaoElevation(l.x, l.z) : 0;
+dummy.position.set(l.x, y, l.z);
+dummy.rotation.y = l.angle;
+dummy.scale.set(1, 1, 1);
+dummy.updateMatrix();
+poles.setMatrixAt(i, dummy.matrix);
+bulbs.setMatrixAt(i, dummy.matrix);
 }
-
+group.add(poles);
+group.add(bulbs);
+}
+}
 async function loadFullUgaoWorld() {
-    try {
-        if (ugaoWorldGroup) scene.remove(ugaoWorldGroup);
-        ugaoWorldGroup = new THREE.Group();
-        if (typeof buildings !== 'undefined') buildings.length = 0;
-        roadSpawnPoints.length = 0;
-
-        const urbanTreeSpots = [];
-        const urbanLampSpots = [];
-
-        // 0. MONTES ALREDEDOR DE UGAO REPLETOS DE VEGETACIÓN
-        createValleyMountainsAndForest(ugaoWorldGroup);
-
-        // 1. CARGAR CALLES, PUENTES Y RÍO NERVIÓN SIN SOLAPAMIENTOS
-        const resCalles = await fetch('ugao-calles.geojson');
-        const dataCalles = await resCalles.json();
-
-        const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888, side: THREE.DoubleSide });
-        const bridgeMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x777777, side: THREE.DoubleSide });
-        const pillarMat = new THREE.MeshLambertMaterial({ color: 0x95a5a6 });
-        const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770, side: THREE.DoubleSide });
-        const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
-
-        dataCalles.features.forEach(feat => {
-            if (!feat.geometry) return;
-            const props = feat.properties || {};
-            let lines = [];
-            if (feat.geometry.type === 'LineString') lines = [feat.geometry.coordinates];
-            else if (feat.geometry.type === 'MultiLineString') lines = feat.geometry.coordinates;
-
-            lines.forEach(coords => {
-                if (coords.length < 2) return;
-                const pts = coords.map(c => latLonToXZ(c.at(0), c.at(1)));
-                const firstPt = pts.at(0);
-                if (!firstPt || Math.abs(firstPt.x) > 1200 || Math.abs(firstPt.z) > 1200) return;
-
-                if (props.waterway === 'river' || props.waterway === 'stream') {
-                    const w = props.waterway === 'river' ? 18 : 6;
-                    ugaoWorldGroup.add(new THREE.Mesh(buildRibbonGeometry(pts, w, 0.03), riverMat));
-
-                    if (props.waterway === 'river') {
-                        for (let k = 0; k < pts.length - 1; k++) {
-                            const pA = pts.at(k);
-                            const pB = pts.at(k + 1);
-                            const segLen = Math.hypot(pB.x - pA.x, pB.z - pA.z);
-                            if (segLen > 14) {
-                                const nx = -(pB.z - pA.z) / segLen;
-                                const nz = (pB.x - pA.x) / segLen;
-                                const mx = (pA.x + pB.x) / 2;
-                                const mz = (pA.z + pB.z) / 2;
-                                urbanTreeSpots.push({ x: mx + nx * 13, z: mz + nz * 13 });
-                                urbanTreeSpots.push({ x: mx - nx * 13, z: mz - nz * 13 });
-                            }
-                        }
-                    }
-                } else if (validHighways.has(props.highway)) {
-                    const isBridge = props.bridge === 'yes' || parseInt(props.layer) >= 1 || props.highway === 'motorway';
-                    let roadW = 9.0;
-                    let yLevel = 0.07;
-
-                    if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') {
-                        roadW = 12.5;
-                        yLevel = 0.11;
-                    } else if (props.highway === 'secondary' || props.highway === 'tertiary') {
-                        roadW = 10.5;
-                        yLevel = 0.09;
-                    } else if (props.highway === 'service') {
-                        roadW = 6.0;
-                        yLevel = 0.05;
-                    }
-
-                    if (isBridge) {
-                        yLevel = 6.8;
-                        const pillarGeo = new THREE.CylinderGeometry(0.7, 0.9, 6.8, 8);
-                        pillarGeo.translate(0, 3.4, 0);
-                        for (let k = 0; k < pts.length; k += 2) {
-                            const p = pts.at(k);
-                            const pillar = new THREE.Mesh(pillarGeo, pillarMat);
-                            pillar.position.set(p.x, 0, p.z);
-                            ugaoWorldGroup.add(pillar);
-                        }
-                    }
-
-                    const roadMesh = new THREE.Mesh(buildRibbonGeometry(pts, roadW, yLevel), isBridge ? bridgeMat : roadMat);
-                    ugaoWorldGroup.add(roadMesh);
-
-if (!isBridge && (props.highway === 'primary' || props.highway === 'secondary' || props.highway === 'residential')) {
-for (let k = 0; k < pts.length - 1; k++) {
-const pA = pts.at(k);
-const pB = pts.at(k + 1);
+try {
+if (ugaoWorldGroup) scene.remove(ugaoWorldGroup);
+ugaoWorldGroup = new THREE.Group();
+if (typeof buildings !== 'undefined') buildings.length = 0;
+roadSpawnPoints.length = 0;
+bridgeSegments.length = 0;
+// Suavizar niebla para que se vean bien los montes con árboles
+if (typeof scene !== 'undefined' && scene.fog) scene.fog.density = 0.00025;
+const urbanTreeSpots = [];
+const urbanLampSpots = [];
+createValleyMountainsAndForest(ugaoWorldGroup);
+// 1. CARGAR CALLES, RÍO Y PUENTES CON RAMPAS TRANSITABLES (SIN CORTES)
+const resCalles = await fetch('ugao-calles.geojson');
+const dataCalles = await resCalles.json();
+const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888, side: THREE.DoubleSide });
+const jointMat = new THREE.MeshLambertMaterial({ color: 0x2b2e33 });
+const bridgeMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x777777, side: THREE.DoubleSide });
+const pillarMat = new THREE.MeshLambertMaterial({ color: 0x95a5a6 });
+const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770, side: THREE.DoubleSide });
+const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
+// Geometría reutilizable para sellar cruces y curvas sin huecos
+const jointGeo = new THREE.CylinderGeometry(1, 1, 0.05, 10);
+dataCalles.features.forEach(feat => {
+if (!feat.geometry) return;
+const props = feat.properties || {};
+let lines = [];
+if (feat.geometry.type === 'LineString') lines = [feat.geometry.coordinates];
+else if (feat.geometry.type === 'MultiLineString') lines = feat.geometry.coordinates;
+lines.forEach(coords => {
+if (coords.length < 2) return;
+const rawPts = coords.map(c => latLonToXZ(c.at(0), c.at(1)));
+const firstPt = rawPts.at(0);
+if (!firstPt || Math.abs(firstPt.x) > 1200 || Math.abs(firstPt.z) > 1200) return;
+if (props.waterway === 'river' || props.waterway === 'stream') {
+const w = props.waterway === 'river' ? 18 : 6;
+const sub = subdivideLine(rawPts, 15);
+const pts3D = sub.map(p => ({ x: p.x, y: getUgaoElevation(p.x, p.z) + 0.06, z: p.z }));
+ugaoWorldGroup.add(new THREE.Mesh(buildRibbon3D(pts3D, w), riverMat));
+if (props.waterway === 'river') {
+for (let k = 0; k < sub.length - 1; k += 2) {
+const pA = sub.at(k);
+const pB = sub.at(k + 1);
 const segLen = Math.hypot(pB.x - pA.x, pB.z - pA.z);
-if (segLen > 38) {
+if (segLen > 8) {
+const nx = -(pB.z - pA.z) / segLen;
+const nz = (pB.x - pA.x) / segLen;
+urbanTreeSpots.push({ x: pA.x + nx * 13, z: pA.z + nz * 13 });
+urbanTreeSpots.push({ x: pA.x - nx * 13, z: pA.z - nz * 13 });
+}
+}
+}
+} else if (validHighways.has(props.highway)) {
+const isBridge = props.bridge === 'yes' || parseInt(props.layer) >= 1;
+let roadW = 9.0;
+if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') roadW = 12.0;
+else if (props.highway === 'secondary' || props.highway === 'tertiary') roadW = 10.5;
+else if (props.highway === 'service') roadW = 6.0;
+if (isBridge) {
+// Añadir rampas de subida (26m antes) y bajada (26m después) para que el puente sea transitable
+const pStart = rawPts.at(0);
+const pNext = rawPts.at(1);
+const angIn = Math.atan2(pNext.x - pStart.x, pNext.z - pStart.z);
+const rampIn = { x: pStart.x - Math.sin(angIn) * 26, z: pStart.z - Math.cos(angIn) * 26 };
+const pEnd = rawPts.at(-1);
+const pPrev = rawPts.at(-2);
+const angOut = Math.atan2(pEnd.x - pPrev.x, pEnd.z - pPrev.z);
+const rampOut = { x: pEnd.x + Math.sin(angOut) * 26, z: pEnd.z + Math.cos(angOut) * 26 };
+const fullBridge2D = [rampIn, ...rawPts, rampOut];
+const pts3D = fullBridge2D.map((p, idx) => {
+const gY = getUgaoElevation(p.x, p.z);
+const lift = (idx === 0 || idx === fullBridge2D.length - 1) ? 0.14 : 5.2;
+return { x: p.x, y: gY + lift, z: p.z };
+});
+ugaoWorldGroup.add(new THREE.Mesh(buildRibbon3D(pts3D, roadW), bridgeMat));
+// Registrar segmentos transitables y pilares
+const pillarGeo = new THREE.CylinderGeometry(0.65, 0.85, 5.5, 8);
+pillarGeo.translate(0, 2.75, 0);
+for (let k = 0; k < pts3D.length - 1; k++) {
+const a = pts3D.at(k);
+const b = pts3D.at(k + 1);
+bridgeSegments.push({ x1: a.x, z1: a.z, y1: a.y, x2: b.x, z2: b.z, y2: b.y, halfW: roadW * 0.55 });
+if (k > 0 && k < pts3D.length - 1) {
+const pil = new THREE.Mesh(pillarGeo, pillarMat);
+pil.position.set(a.x, getUgaoElevation(a.x, a.z), a.z);
+ugaoWorldGroup.add(pil);
+}
+}
+} else {
+// Carretera normal adaptada al relieve real de Ugao (todas a +0.14 sobre suelo para evitar solapamientos)
+const sub = subdivideLine(rawPts, 14);
+const pts3D = sub.map(p => ({ x: p.x, y: getUgaoElevation(p.x, p.z) + 0.14, z: p.z }));
+ugaoWorldGroup.add(new THREE.Mesh(buildRibbon3D(pts3D, roadW), roadMat));
+// Sellar cada nodo de unión con un disco de asfalto para que no haya cortes en curvas/cruces
+rawPts.forEach(p => {
+const j = new THREE.Mesh(jointGeo, jointMat);
+j.scale.set(roadW / 2, 1, roadW / 2);
+j.position.set(p.x, getUgaoElevation(p.x, p.z) + 0.135, p.z);
+ugaoWorldGroup.add(j);
+});
+if (props.highway === 'primary' || props.highway === 'secondary' || props.highway === 'residential') {
+for (let k = 0; k < rawPts.length - 1; k++) {
+const pA = rawPts.at(k);
+const pB = rawPts.at(k + 1);
+const segLen = Math.hypot(pB.x - pA.x, pB.z - pA.z);
+if (segLen > 42) {
 const ang = Math.atan2(pB.x - pA.x, pB.z - pA.z);
 const nx = -(pB.z - pA.z) / segLen;
 const nz = (pB.x - pA.x) / segLen;
 urbanLampSpots.push({
-x: (pA.x + pB.x) / 2 + nx * (roadW / 2 + 0.8),
-z: (pA.z + pB.z) / 2 + nz * (roadW / 2 + 0.8),
+x: (pA.x + pB.x) / 2 + nx * (roadW / 2 + 0.9),
+z: (pA.z + pB.z) / 2 + nz * (roadW / 2 + 0.9),
 angle: ang - Math.PI / 2
 });
 }
@@ -1912,9 +2002,10 @@ angle: Math.atan2(pB.x - pA.x, pB.z - pA.z)
 }
 }
 }
+}
 });
 });
-// 2. CARGAR EDIFICIOS REALES DE UGAO (FILTRANDO COLUMNAS FINAS)
+// 2. CARGAR EDIFICIOS REALES DE UGAO ASENTADOS EN SU ALTURA REAL DEL TERRENO
 const resEdif = await fetch('ugao-edificios.geojson');
 const dataEdif = await resEdif.json();
 const matPisosOcre = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dfd0b8', '#273c75', true), roughness: 0.75 });
@@ -1935,6 +2026,7 @@ if (props.tunnel === 'building_passage' || parseInt(props.min_height) > 0) retur
 const shape = new THREE.Shape();
 const pts = [];
 let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+let minTerrainY = Infinity;
 ring.forEach((coord, idx) => {
 const pt = latLonToXZ(coord.at(0), coord.at(1));
 pts.push(pt);
@@ -1942,13 +2034,13 @@ if (pt.x < minX) minX = pt.x;
 if (pt.x > maxX) maxX = pt.x;
 if (pt.z < minZ) minZ = pt.z;
 if (pt.z > maxZ) maxZ = pt.z;
+const ty = getUgaoElevation(pt.x, pt.z);
+if (ty < minTerrainY) minTerrainY = ty;
 if (idx === 0) shape.moveTo(pt.x, -pt.z);
 else shape.lineTo(pt.x, -pt.z);
 });
 if (maxX < -1100 || minX > 1100 || maxZ < -1100 || minZ > 1100) return;
-const widthX = maxX - minX;
-const depthZ = maxZ - minZ;
-const minSide = Math.min(widthX, depthZ);
+const minSide = Math.min(maxX - minX, maxZ - minZ);
 if (minSide < 2.2) return;
 const isIndustrial = props.building === 'industrial' || props.building === 'warehouse';
 let levels = parseInt(props['building:levels']) || (props.building === 'church' ? 6 : (isIndustrial ? 2 : 4));
@@ -1959,15 +2051,19 @@ if (isIndustrial) wallMat = matIndustrial;
 else if (idxFeat % 3 === 1) wallMat = matLadrillo;
 else if (idxFeat % 3 === 2) wallMat = matBlanco;
 const roofMat = isIndustrial ? roofPizarra : roofTeja;
-const baseHeight = Math.min(3.2, height);
+// Cimentación de 2m hacia abajo para que ningún edificio flote en las cuestas
+const foundationDepth = 2.0;
+const baseHeight = Math.min(3.2, height) + foundationDepth;
 const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: baseHeight, bevelEnabled: false });
 baseGeo.rotateX(-Math.PI / 2);
-ugaoWorldGroup.add(new THREE.Mesh(baseGeo, [roofMat, matZocalo]));
-if (height > baseHeight) {
-const upperGeo = new THREE.ExtrudeGeometry(shape, { depth: height - baseHeight, bevelEnabled: false });
+const baseMesh = new THREE.Mesh(baseGeo, [roofMat, matZocalo]);
+baseMesh.position.y = minTerrainY - foundationDepth;
+ugaoWorldGroup.add(baseMesh);
+if (height > 3.2) {
+const upperGeo = new THREE.ExtrudeGeometry(shape, { depth: height - 3.2, bevelEnabled: false });
 upperGeo.rotateX(-Math.PI / 2);
 const upperMesh = new THREE.Mesh(upperGeo, [roofMat, wallMat]);
-upperMesh.position.y = baseHeight;
+upperMesh.position.y = minTerrainY + 3.2;
 ugaoWorldGroup.add(upperMesh);
 }
 if (typeof buildings !== 'undefined') {
@@ -1990,18 +2086,17 @@ maxZ: wz + 1.1
 }
 }
 });
-// 3. AÑADIR ÁRBOLES URBANOS Y FAROLAS OPTIMIZADAS
 addUrbanTreesAndLamps(ugaoWorldGroup, urbanTreeSpots, urbanLampSpots);
 scene.add(ugaoWorldGroup);
-// 4. APARECER EN EL CENTRO DE LA CARRETERA MIRANDO HACIA LA CALLE
 if (typeof carState !== 'undefined' && roadSpawnPoints.length > 0) {
 roadSpawnPoints.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
 const spawn = roadSpawnPoints.at(0);
+const spawnY = getDriveSurfaceY(spawn.x, spawn.z);
 carState.x = spawn.x;
 carState.z = spawn.z;
 carState.angle = spawn.angle;
-if (typeof car !== 'undefined') car.position.set(spawn.x, 0, spawn.z);
-if (typeof carGroup !== 'undefined') carGroup.position.set(spawn.x, 0, spawn.z);
+if (typeof car !== 'undefined') car.position.set(spawn.x, spawnY, spawn.z);
+if (typeof carGroup !== 'undefined') carGroup.position.set(spawn.x, spawnY, spawn.z);
 }
 } catch (err) {
 console.error('Error cargando el mundo real de Ugao:', err);
