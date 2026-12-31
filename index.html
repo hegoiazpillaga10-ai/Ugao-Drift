@@ -1669,6 +1669,138 @@ function buildRibbonGeometry(points, width, yPos) {
 let ugaoWorldGroup = null;
 const roadSpawnPoints = [];
 
+function createValleyMountainsAndForest(group) {
+    // 1. Anillo de montes rodeando el valle de Ugao (sin invadir el pueblo)
+    const ringGeo = new THREE.RingGeometry(850, 2800, 72, 16);
+    ringGeo.rotateX(-Math.PI / 2);
+    const pos = ringGeo.attributes.position;
+    const colors = [];
+
+    for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const z = pos.getZ(i);
+        const dist = Math.hypot(x, z);
+        const t = Math.max(0, Math.min(1, (dist - 850) / 1950));
+        const ridge = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 95 +
+                      Math.sin(x * 0.008 + z * 0.006) * 45 + 35;
+        const h = Math.pow(t, 1.35) * (240 + ridge);
+        pos.setY(i, h);
+
+        const c = new THREE.Color();
+        c.setHSL(0.28 + Math.sin(x * 0.01) * 0.03, 0.45, 0.22 + t * 0.1);
+        colors.push(c.r, c.g, c.b);
+    }
+    ringGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    ringGeo.computeVertexNormals();
+
+    const mountMat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const mountains = new THREE.Mesh(ringGeo, mountMat);
+    group.add(mountains);
+
+    // 2. Montes repletos de vegetación (1.400 árboles frondosos en InstancedMesh = 0 lag)
+    const treeCount = 1400;
+    const trunkGeo = new THREE.CylinderGeometry(0.4, 0.7, 5, 6);
+    trunkGeo.translate(0, 2.5, 0);
+    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x4a3525 });
+
+    const crownGeo = new THREE.IcosahedronGeometry(4.2, 1);
+    crownGeo.scale(1.15, 0.9, 1.15);
+    crownGeo.translate(0, 6.8, 0);
+    const crownMat = new THREE.MeshLambertMaterial({ color: 0x2d5a27 });
+
+    const trunksInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
+    const crownsInst = new THREE.InstancedMesh(crownGeo, crownMat, treeCount);
+    const dummy = new THREE.Object3D();
+    const tone = new THREE.Color();
+
+    for (let i = 0; i < treeCount; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const dist = 880 + Math.random() * 1650;
+        const x = Math.cos(angle) * dist;
+        const z = Math.sin(angle) * dist;
+        const t = Math.max(0, Math.min(1, (dist - 850) / 1950));
+        const ridge = Math.sin(x * 0.003) * Math.cos(z * 0.003) * 95 +
+                      Math.sin(x * 0.008 + z * 0.006) * 45 + 35;
+        const y = Math.pow(t, 1.35) * (240 + ridge) - 0.5;
+
+        const scale = 0.9 + Math.random() * 1.1;
+        dummy.position.set(x, y, z);
+        dummy.rotation.y = Math.random() * Math.PI * 2;
+        dummy.scale.set(scale, scale * (0.9 + Math.random() * 0.4), scale);
+        dummy.updateMatrix();
+
+        trunksInst.setMatrixAt(i, dummy.matrix);
+        crownsInst.setMatrixAt(i, dummy.matrix);
+
+        tone.setHSL(0.26 + Math.random() * 0.07, 0.5, 0.24 + Math.random() * 0.14);
+        crownsInst.setColorAt(i, tone);
+    }
+    group.add(trunksInst);
+    group.add(crownsInst);
+}
+
+function addUrbanTreesAndLamps(group, treeSpots, lampSpots) {
+    // Árboles urbanos detallados (tronco + copa frondosa)
+    if (treeSpots.length > 0) {
+        const count = Math.min(treeSpots.length, 260);
+        const trunkGeo = new THREE.CylinderGeometry(0.18, 0.32, 3.2, 7);
+        trunkGeo.translate(0, 1.6, 0);
+        const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5c4033 });
+
+        const crownGeo = new THREE.IcosahedronGeometry(2.1, 1);
+        crownGeo.translate(0, 4.2, 0);
+        const crownMat = new THREE.MeshLambertMaterial({ color: 0x3a7d34 });
+
+        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+        const crowns = new THREE.InstancedMesh(crownGeo, crownMat, count);
+        const dummy = new THREE.Object3D();
+        const col = new THREE.Color();
+
+        for (let i = 0; i < count; i++) {
+            const pt = treeSpots.at(i);
+            const s = 0.85 + (i % 5) * 0.12;
+            dummy.position.set(pt.x, 0, pt.z);
+            dummy.rotation.y = i * 1.7;
+            dummy.scale.set(s, s, s);
+            dummy.updateMatrix();
+            trunks.setMatrixAt(i, dummy.matrix);
+            crowns.setMatrixAt(i, dummy.matrix);
+            col.setHSL(0.28 + (i % 4) * 0.02, 0.55, 0.34);
+            crowns.setColorAt(i, col);
+        }
+        group.add(trunks);
+        group.add(crowns);
+    }
+
+    // Farolas estilizadas justas (solo avenidas y cada ~48m)
+    if (lampSpots.length > 0) {
+        const count = Math.min(lampSpots.length, 140);
+        const poleGeo = new THREE.CylinderGeometry(0.08, 0.14, 6.5, 6);
+        poleGeo.translate(0, 3.25, 0);
+        const poleMat = new THREE.MeshLambertMaterial({ color: 0x2c3e50 });
+
+        const bulbGeo = new THREE.BoxGeometry(0.9, 0.18, 0.35);
+        bulbGeo.translate(0.45, 6.5, 0);
+        const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
+
+        const poles = new THREE.InstancedMesh(poleGeo, poleMat, count);
+        const bulbs = new THREE.InstancedMesh(bulbGeo, bulbMat, count);
+        const dummy = new THREE.Object3D();
+
+        for (let i = 0; i < count; i++) {
+            const l = lampSpots.at(i);
+            dummy.position.set(l.x, 0, l.z);
+            dummy.rotation.y = l.angle;
+            dummy.scale.set(1, 1, 1);
+            dummy.updateMatrix();
+            poles.setMatrixAt(i, dummy.matrix);
+            bulbs.setMatrixAt(i, dummy.matrix);
+        }
+        group.add(poles);
+        group.add(bulbs);
+    }
+}
+
 async function loadFullUgaoWorld() {
     try {
         if (ugaoWorldGroup) scene.remove(ugaoWorldGroup);
@@ -1676,11 +1808,19 @@ async function loadFullUgaoWorld() {
         if (typeof buildings !== 'undefined') buildings.length = 0;
         roadSpawnPoints.length = 0;
 
-               // 1. CARGAR CALLES Y RÍO NERVIÓN (ASFALTO NÍTIDO)
+        const urbanTreeSpots = [];
+        const urbanLampSpots = [];
+
+        // 0. MONTES ALREDEDOR DE UGAO REPLETOS DE VEGETACIÓN
+        createValleyMountainsAndForest(ugaoWorldGroup);
+
+        // 1. CARGAR CALLES, PUENTES Y RÍO NERVIÓN SIN SOLAPAMIENTOS
         const resCalles = await fetch('ugao-calles.geojson');
         const dataCalles = await resCalles.json();
 
-         const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888, side: THREE.DoubleSide });
+        const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888, side: THREE.DoubleSide });
+        const bridgeMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x777777, side: THREE.DoubleSide });
+        const pillarMat = new THREE.MeshLambertMaterial({ color: 0x95a5a6 });
         const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770, side: THREE.DoubleSide });
         const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
 
@@ -1695,135 +1835,179 @@ async function loadFullUgaoWorld() {
                 if (coords.length < 2) return;
                 const pts = coords.map(c => latLonToXZ(c.at(0), c.at(1)));
                 const firstPt = pts.at(0);
-                if (!firstPt || Math.abs(firstPt.x) > 1400 || Math.abs(firstPt.z) > 1400) return;
+                if (!firstPt || Math.abs(firstPt.x) > 1200 || Math.abs(firstPt.z) > 1200) return;
 
                 if (props.waterway === 'river' || props.waterway === 'stream') {
                     const w = props.waterway === 'river' ? 18 : 6;
-                    ugaoWorldGroup.add(new THREE.Mesh(buildRibbonGeometry(pts, w, 0.04), riverMat));
-                } else if (validHighways.has(props.highway)) {
-                    let roadW = 9.5;
-                    if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') roadW = 13;
-                    else if (props.highway === 'service') roadW = 6;
+                    ugaoWorldGroup.add(new THREE.Mesh(buildRibbonGeometry(pts, w, 0.03), riverMat));
 
-                    const roadMesh = new THREE.Mesh(buildRibbonGeometry(pts, roadW, 0.08), roadMat);
-                    ugaoWorldGroup.add(roadMesh);
-
-                    if (Math.abs(firstPt.x) < 300 && Math.abs(firstPt.z) < 300) {
+                    if (props.waterway === 'river') {
                         for (let k = 0; k < pts.length - 1; k++) {
                             const pA = pts.at(k);
                             const pB = pts.at(k + 1);
-                            roadSpawnPoints.push({
-                                x: (pA.x + pB.x) / 2,
-                                z: (pA.z + pB.z) / 2,
-                                angle: Math.atan2(pB.x - pA.x, pB.z - pA.z)
-                            });
+                            const segLen = Math.hypot(pB.x - pA.x, pB.z - pA.z);
+                            if (segLen > 14) {
+                                const nx = -(pB.z - pA.z) / segLen;
+                                const nz = (pB.x - pA.x) / segLen;
+                                const mx = (pA.x + pB.x) / 2;
+                                const mz = (pA.z + pB.z) / 2;
+                                urbanTreeSpots.push({ x: mx + nx * 13, z: mz + nz * 13 });
+                                urbanTreeSpots.push({ x: mx - nx * 13, z: mz - nz * 13 });
+                            }
                         }
                     }
-                }
-            });
-        });
+                } else if (validHighways.has(props.highway)) {
+                    const isBridge = props.bridge === 'yes' || parseInt(props.layer) >= 1 || props.highway === 'motorway';
+                    let roadW = 9.0;
+                    let yLevel = 0.07;
 
-        // 2. CARGAR EDIFICIOS REALES DE UGAO (COLISIÓN EXACTA MURO A MURO)
-        const resEdif = await fetch('ugao-edificios.geojson');
-        const dataEdif = await resEdif.json();
-
-        const matPisosOcre = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dfd0b8', '#273c75', true), roughness: 0.75 });
-        const matLadrillo = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#a85846', '#192a56', true), roughness: 0.8 });
-        const matBlanco = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dcdde1', '#2f3640', true), roughness: 0.7 });
-        const matIndustrial = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#95a5a6', '#353b48', false), roughness: 0.85 });
-        const matZocalo = new THREE.MeshStandardMaterial({ color: 0x3b3835, roughness: 0.8 });
-        const roofTeja = new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.9 });
-        const roofPizarra = new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.9 });
-
-        dataEdif.features.forEach((feat, idxFeat) => {
-            if (!feat.geometry) return;
-            let ring = null;
-            if (feat.geometry.type === 'Polygon') ring = feat.geometry.coordinates.at(0);
-            else if (feat.geometry.type === 'MultiPolygon') ring = feat.geometry.coordinates.at(0).at(0);
-            if (!ring || ring.length < 3) return;
-
-            const props = feat.properties || {};
-            const isIndustrial = props.building === 'industrial' || props.building === 'warehouse';
-            const levels = parseInt(props['building:levels']) || (props.building === 'church' ? 6 : (isIndustrial ? 2 : 4));
-            const height = parseFloat(props.height) || (levels * 3.2);
-
-            const shape = new THREE.Shape();
-            const pts = [];
-            let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-
-            ring.forEach((coord, idx) => {
-                const pt = latLonToXZ(coord.at(0), coord.at(1));
-                pts.push(pt);
-                if (pt.x < minX) minX = pt.x;
-                if (pt.x > maxX) maxX = pt.x;
-                if (pt.z < minZ) minZ = pt.z;
-                if (pt.z > maxZ) maxZ = pt.z;
-
-                if (idx === 0) shape.moveTo(pt.x, -pt.z);
-                else shape.lineTo(pt.x, -pt.z);
-            });
-
-            if (maxX < -1200 || minX > 1200 || maxZ < -1200 || minZ > 1200) return;
-
-            let wallMat = matPisosOcre;
-            if (isIndustrial) wallMat = matIndustrial;
-            else if (idxFeat % 3 === 1) wallMat = matLadrillo;
-            else if (idxFeat % 3 === 2) wallMat = matBlanco;
-
-            const roofMat = isIndustrial ? roofPizarra : roofTeja;
-            const baseHeight = Math.min(3.2, height);
-            const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: baseHeight, bevelEnabled: false });
-            baseGeo.rotateX(-Math.PI / 2);
-            ugaoWorldGroup.add(new THREE.Mesh(baseGeo, [roofMat, matZocalo]));
-
-            if (height > baseHeight) {
-                const upperGeo = new THREE.ExtrudeGeometry(shape, { depth: height - baseHeight, bevelEnabled: false });
-                upperGeo.rotateX(-Math.PI / 2);
-                const upperMesh = new THREE.Mesh(upperGeo, [roofMat, wallMat]);
-                upperMesh.position.y = baseHeight;
-                ugaoWorldGroup.add(upperMesh);
-            }
-
-            // Colisión exacta siguiendo cada pared cerrada del edificio
-            if (typeof buildings !== 'undefined') {
-                for (let i = 0; i < pts.length; i++) {
-                    const p1 = pts.at(i);
-                    const p2 = pts.at((i + 1) % pts.length);
-                    const segLen = Math.hypot(p2.x - p1.x, p2.z - p1.z);
-                    const steps = Math.max(1, Math.ceil(segLen / 2.5));
-                    for (let s = 0; s <= steps; s++) {
-                        const t = s / steps;
-                        const wx = p1.x + (p2.x - p1.x) * t;
-                        const wz = p1.z + (p2.z - p1.z) * t;
-                        buildings.push({
-                            minX: wx - 1.1,
-                            maxX: wx + 1.1,
-                            minZ: wz - 1.1,
-                            maxZ: wz + 1.1
-                        });
+                    if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') {
+                        roadW = 12.5;
+                        yLevel = 0.11;
+                    } else if (props.highway === 'secondary' || props.highway === 'tertiary') {
+                        roadW = 10.5;
+                        yLevel = 0.09;
+                    } else if (props.highway === 'service') {
+                        roadW = 6.0;
+                        yLevel = 0.05;
                     }
-                }
-            }
-        });
 
-        scene.add(ugaoWorldGroup);
+                    if (isBridge) {
+                        yLevel = 6.8;
+                        const pillarGeo = new THREE.CylinderGeometry(0.7, 0.9, 6.8, 8);
+                        pillarGeo.translate(0, 3.4, 0);
+                        for (let k = 0; k < pts.length; k += 2) {
+                            const p = pts.at(k);
+                            const pillar = new THREE.Mesh(pillarGeo, pillarMat);
+                            pillar.position.set(p.x, 0, p.z);
+                            ugaoWorldGroup.add(pillar);
+                        }
+                    }
 
-        // 3. APARECER EN EL CENTRO DE LA CARRETERA MIRANDO HACIA LA CALLE
-        if (typeof carState !== 'undefined' && roadSpawnPoints.length > 0) {
-            roadSpawnPoints.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-            const spawn = roadSpawnPoints.at(0);
-            carState.x = spawn.x;
-            carState.z = spawn.z;
-            carState.angle = spawn.angle;
-                        if (typeof car !== 'undefined') car.position.set(spawn.x, 0, spawn.z);
-            if (typeof carGroup !== 'undefined') carGroup.position.set(spawn.x, 0, spawn.z);
+                    const roadMesh = new THREE.Mesh(buildRibbonGeometry(pts, roadW, yLevel), isBridge ? bridgeMat : roadMat);
+                    ugaoWorldGroup.add(roadMesh);
 
-        }
-    } catch (err) {
-        console.error('Error cargando el mundo real de Ugao:', err);
-    }
+Erabili kontuz kodea.
+if (!isBridge && (props.highway === 'primary' || props.highway === 'secondary' || props.highway === 'residential')) {
+for (let k = 0; k < pts.length - 1; k++) {
+const pA = pts.at(k);
+const pB = pts.at(k + 1);
+const segLen = Math.hypot(pB.x - pA.x, pB.z - pA.z);
+if (segLen > 38) {
+const ang = Math.atan2(pB.x - pA.x, pB.z - pA.z);
+const nx = -(pB.z - pA.z) / segLen;
+const nz = (pB.x - pA.x) / segLen;
+urbanLampSpots.push({
+x: (pA.x + pB.x) / 2 + nx * (roadW / 2 + 0.8),
+z: (pA.z + pB.z) / 2 + nz * (roadW / 2 + 0.8),
+angle: ang - Math.PI / 2
+});
 }
-
+if (Math.abs(firstPt.x) < 250 && Math.abs(firstPt.z) < 250) {
+roadSpawnPoints.push({
+x: (pA.x + pB.x) / 2,
+z: (pA.z + pB.z) / 2,
+angle: Math.atan2(pB.x - pA.x, pB.z - pA.z)
+});
+}
+}
+}
+}
+});
+});
+// 2. CARGAR EDIFICIOS REALES DE UGAO (FILTRANDO COLUMNAS FINAS)
+const resEdif = await fetch('ugao-edificios.geojson');
+const dataEdif = await resEdif.json();
+const matPisosOcre = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dfd0b8', '#273c75', true), roughness: 0.75 });
+const matLadrillo = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#a85846', '#192a56', true), roughness: 0.8 });
+const matBlanco = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dcdde1', '#2f3640', true), roughness: 0.7 });
+const matIndustrial = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#95a5a6', '#353b48', false), roughness: 0.85 });
+const matZocalo = new THREE.MeshStandardMaterial({ color: 0x3b3835, roughness: 0.8 });
+const roofTeja = new THREE.MeshStandardMaterial({ color: 0x7a3b2e, roughness: 0.9 });
+const roofPizarra = new THREE.MeshStandardMaterial({ color: 0x4a4e54, roughness: 0.9 });
+dataEdif.features.forEach((feat, idxFeat) => {
+if (!feat.geometry) return;
+let ring = null;
+if (feat.geometry.type === 'Polygon') ring = feat.geometry.coordinates.at(0);
+else if (feat.geometry.type === 'MultiPolygon') ring = feat.geometry.coordinates.at(0).at(0);
+if (!ring || ring.length < 3) return;
+const props = feat.properties || {};
+if (props.tunnel === 'building_passage' || parseInt(props.min_height) > 0) return;
+const shape = new THREE.Shape();
+const pts = [];
+let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+ring.forEach((coord, idx) => {
+const pt = latLonToXZ(coord.at(0), coord.at(1));
+pts.push(pt);
+if (pt.x < minX) minX = pt.x;
+if (pt.x > maxX) maxX = pt.x;
+if (pt.z < minZ) minZ = pt.z;
+if (pt.z > maxZ) maxZ = pt.z;
+if (idx === 0) shape.moveTo(pt.x, -pt.z);
+else shape.lineTo(pt.x, -pt.z);
+});
+if (maxX < -1100 || minX > 1100 || maxZ < -1100 || minZ > 1100) return;
+const widthX = maxX - minX;
+const depthZ = maxZ - minZ;
+const minSide = Math.min(widthX, depthZ);
+if (minSide < 2.2) return;
+const isIndustrial = props.building === 'industrial' || props.building === 'warehouse';
+let levels = parseInt(props['building:levels']) || (props.building === 'church' ? 6 : (isIndustrial ? 2 : 4));
+if (minSide < 4.5) levels = 1;
+const height = parseFloat(props.height) || (levels * 3.2);
+let wallMat = matPisosOcre;
+if (isIndustrial) wallMat = matIndustrial;
+else if (idxFeat % 3 === 1) wallMat = matLadrillo;
+else if (idxFeat % 3 === 2) wallMat = matBlanco;
+const roofMat = isIndustrial ? roofPizarra : roofTeja;
+const baseHeight = Math.min(3.2, height);
+const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: baseHeight, bevelEnabled: false });
+baseGeo.rotateX(-Math.PI / 2);
+ugaoWorldGroup.add(new THREE.Mesh(baseGeo, [roofMat, matZocalo]));
+if (height > baseHeight) {
+const upperGeo = new THREE.ExtrudeGeometry(shape, { depth: height - baseHeight, bevelEnabled: false });
+upperGeo.rotateX(-Math.PI / 2);
+const upperMesh = new THREE.Mesh(upperGeo, [roofMat, wallMat]);
+upperMesh.position.y = baseHeight;
+ugaoWorldGroup.add(upperMesh);
+}
+if (typeof buildings !== 'undefined') {
+for (let i = 0; i < pts.length; i++) {
+const p1 = pts.at(i);
+const p2 = pts.at((i + 1) % pts.length);
+const segLen = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+const steps = Math.max(1, Math.ceil(segLen / 2.5));
+for (let s = 0; s <= steps; s++) {
+const t = s / steps;
+const wx = p1.x + (p2.x - p1.x) * t;
+const wz = p1.z + (p2.z - p1.z) * t;
+buildings.push({
+minX: wx - 1.1,
+maxX: wx + 1.1,
+minZ: wz - 1.1,
+maxZ: wz + 1.1
+});
+}
+}
+}
+});
+// 3. AÑADIR ÁRBOLES URBANOS Y FAROLAS OPTIMIZADAS
+addUrbanTreesAndLamps(ugaoWorldGroup, urbanTreeSpots, urbanLampSpots);
+scene.add(ugaoWorldGroup);
+// 4. APARECER EN EL CENTRO DE LA CARRETERA MIRANDO HACIA LA CALLE
+if (typeof carState !== 'undefined' && roadSpawnPoints.length > 0) {
+roadSpawnPoints.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
+const spawn = roadSpawnPoints.at(0);
+carState.x = spawn.x;
+carState.z = spawn.z;
+carState.angle = spawn.angle;
+if (typeof car !== 'undefined') car.position.set(spawn.x, 0, spawn.z);
+if (typeof carGroup !== 'undefined') carGroup.position.set(spawn.x, 0, spawn.z);
+}
+} catch (err) {
+console.error('Error cargando el mundo real de Ugao:', err);
+}
+}
 setTimeout(loadFullUgaoWorld, 1000);
 
 
