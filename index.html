@@ -1680,8 +1680,8 @@ async function loadFullUgaoWorld() {
         const resCalles = await fetch('ugao-calles.geojson');
         const dataCalles = await resCalles.json();
 
-        const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888 });
-        const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770 });
+         const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888, side: THREE.DoubleSide });
+        const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770, side: THREE.DoubleSide });
         const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
 
         dataCalles.features.forEach(feat => {
@@ -1815,6 +1815,9 @@ async function loadFullUgaoWorld() {
             carState.x = spawn.x;
             carState.z = spawn.z;
             carState.angle = spawn.angle;
+                        if (typeof car !== 'undefined') car.position.set(spawn.x, 0, spawn.z);
+            if (typeof carGroup !== 'undefined') carGroup.position.set(spawn.x, 0, spawn.z);
+
         }
     } catch (err) {
         console.error('Error cargando el mundo real de Ugao:', err);
