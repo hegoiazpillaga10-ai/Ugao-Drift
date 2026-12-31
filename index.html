@@ -1676,43 +1676,54 @@ async function loadFullUgaoWorld() {
         if (typeof buildings !== 'undefined') buildings.length = 0;
         roadSpawnPoints.length = 0;
 
-        // 1. CARGAR CALLES Y RÍO NERVIÓN
+               // 1. CARGAR CALLES Y RÍO NERVIÓN (ASFALTO NÍTIDO)
         const resCalles = await fetch('ugao-calles.geojson');
         const dataCalles = await resCalles.json();
 
-        const roadMat = new THREE.MeshStandardMaterial({ map: createRoadTexture(), roughness: 0.85 });
-        const riverMat = new THREE.MeshStandardMaterial({ color: 0x1e5f74, roughness: 0.35, metalness: 0.1 });
+        const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888 });
+        const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770 });
         const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
 
         dataCalles.features.forEach(feat => {
-            if (!feat.geometry || feat.geometry.type !== 'LineString') return;
+            if (!feat.geometry) return;
             const props = feat.properties || {};
-            const coords = feat.geometry.coordinates;
-            if (coords.length < 2) return;
+            let lines = [];
+            if (feat.geometry.type === 'LineString') lines = [feat.geometry.coordinates];
+            else if (feat.geometry.type === 'MultiLineString') lines = feat.geometry.coordinates;
 
-            const pts = coords.map(c => latLonToXZ(c[0], c[1]));
-            if (Math.abs(pts[0].x) > 1200 || Math.abs(pts[0].z) > 1200) return;
+            lines.forEach(coords => {
+                if (coords.length < 2) return;
+                const pts = coords.map(c => latLonToXZ(c.at(0), c.at(1)));
+                const firstPt = pts.at(0);
+                if (!firstPt || Math.abs(firstPt.x) > 1400 || Math.abs(firstPt.z) > 1400) return;
 
-            if (props.waterway === 'river' || props.waterway === 'stream') {
-                const w = props.waterway === 'river' ? 16 : 5;
-                ugaoWorldGroup.add(new THREE.Mesh(buildRibbonGeometry(pts, w, 0.01), riverMat));
-            } else if (validHighways.has(props.highway)) {
-                let roadW = 8.5;
-                if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') roadW = 12;
-                else if (props.highway === 'service') roadW = 5.5;
+                if (props.waterway === 'river' || props.waterway === 'stream') {
+                    const w = props.waterway === 'river' ? 18 : 6;
+                    ugaoWorldGroup.add(new THREE.Mesh(buildRibbonGeometry(pts, w, 0.04), riverMat));
+                } else if (validHighways.has(props.highway)) {
+                    let roadW = 9.5;
+                    if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') roadW = 13;
+                    else if (props.highway === 'service') roadW = 6;
 
-                const roadMesh = new THREE.Mesh(buildRibbonGeometry(pts, roadW, 0.03), roadMat);
-                roadMesh.receiveShadow = true;
-                ugaoWorldGroup.add(roadMesh);
+                    const roadMesh = new THREE.Mesh(buildRibbonGeometry(pts, roadW, 0.08), roadMat);
+                    ugaoWorldGroup.add(roadMesh);
 
-                if ((props.highway === 'primary' || props.highway === 'secondary' || props.highway === 'residential') &&
-                    Math.abs(pts[0].x) < 250 && Math.abs(pts[0].z) < 250) {
-                    roadSpawnPoints.push(pts[0]);
+                    if (Math.abs(firstPt.x) < 300 && Math.abs(firstPt.z) < 300) {
+                        for (let k = 0; k < pts.length - 1; k++) {
+                            const pA = pts.at(k);
+                            const pB = pts.at(k + 1);
+                            roadSpawnPoints.push({
+                                x: (pA.x + pB.x) / 2,
+                                z: (pA.z + pB.z) / 2,
+                                angle: Math.atan2(pB.x - pA.x, pB.z - pA.z)
+                            });
+                        }
+                    }
                 }
-            }
+            });
         });
 
-        // 2. CARGAR EDIFICIOS REALES DE UGAO
+        // 2. CARGAR EDIFICIOS REALES DE UGAO (COLISIÓN EXACTA MURO A MURO)
         const resEdif = await fetch('ugao-edificios.geojson');
         const dataEdif = await resEdif.json();
 
@@ -1727,8 +1738,8 @@ async function loadFullUgaoWorld() {
         dataEdif.features.forEach((feat, idxFeat) => {
             if (!feat.geometry) return;
             let ring = null;
-            if (feat.geometry.type === 'Polygon') ring = feat.geometry.coordinates[0];
-            else if (feat.geometry.type === 'MultiPolygon') ring = feat.geometry.coordinates[0][0];
+            if (feat.geometry.type === 'Polygon') ring = feat.geometry.coordinates.at(0);
+            else if (feat.geometry.type === 'MultiPolygon') ring = feat.geometry.coordinates.at(0).at(0);
             if (!ring || ring.length < 3) return;
 
             const props = feat.properties || {};
@@ -1737,10 +1748,12 @@ async function loadFullUgaoWorld() {
             const height = parseFloat(props.height) || (levels * 3.2);
 
             const shape = new THREE.Shape();
+            const pts = [];
             let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
 
             ring.forEach((coord, idx) => {
-                const pt = latLonToXZ(coord[0], coord[1]);
+                const pt = latLonToXZ(coord.at(0), coord.at(1));
+                pts.push(pt);
                 if (pt.x < minX) minX = pt.x;
                 if (pt.x > maxX) maxX = pt.x;
                 if (pt.z < minZ) minZ = pt.z;
@@ -1750,7 +1763,7 @@ async function loadFullUgaoWorld() {
                 else shape.lineTo(pt.x, -pt.z);
             });
 
-            if (maxX < -1100 || minX > 1100 || maxZ < -1100 || minZ > 1100) return;
+            if (maxX < -1200 || minX > 1200 || maxZ < -1200 || minZ > 1200) return;
 
             let wallMat = matPisosOcre;
             if (isIndustrial) wallMat = matIndustrial;
@@ -1771,31 +1784,45 @@ async function loadFullUgaoWorld() {
                 ugaoWorldGroup.add(upperMesh);
             }
 
+            // Colisión exacta siguiendo cada pared cerrada del edificio
             if (typeof buildings !== 'undefined') {
-                buildings.push({
-                    minX: minX - 0.7,
-                    maxX: maxX + 0.7,
-                    minZ: minZ - 0.7,
-                    maxZ: maxZ + 0.7
-                });
+                for (let i = 0; i < pts.length; i++) {
+                    const p1 = pts.at(i);
+                    const p2 = pts.at((i + 1) % pts.length);
+                    const segLen = Math.hypot(p2.x - p1.x, p2.z - p1.z);
+                    const steps = Math.max(1, Math.ceil(segLen / 2.5));
+                    for (let s = 0; s <= steps; s++) {
+                        const t = s / steps;
+                        const wx = p1.x + (p2.x - p1.x) * t;
+                        const wz = p1.z + (p2.z - p1.z) * t;
+                        buildings.push({
+                            minX: wx - 1.1,
+                            maxX: wx + 1.1,
+                            minZ: wz - 1.1,
+                            maxZ: wz + 1.1
+                        });
+                    }
+                }
             }
         });
 
         scene.add(ugaoWorldGroup);
 
-        // 3. APARECER EN UNA CARRETERA REAL DE UGAO
+        // 3. APARECER EN EL CENTRO DE LA CARRETERA MIRANDO HACIA LA CALLE
         if (typeof carState !== 'undefined' && roadSpawnPoints.length > 0) {
             roadSpawnPoints.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
-            const spawn = roadSpawnPoints[0];
+            const spawn = roadSpawnPoints.at(0);
             carState.x = spawn.x;
             carState.z = spawn.z;
+            carState.angle = spawn.angle;
         }
     } catch (err) {
         console.error('Error cargando el mundo real de Ugao:', err);
     }
 }
 
-setTimeout(loadFullUgaoWorld, 1000);      
+setTimeout(loadFullUgaoWorld, 1000);
+
 
 </script>
 <script type="module" src="./main.js"></script>
