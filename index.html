@@ -74,7 +74,7 @@ canvas { display: block; }
 
 <div id="hud">
 <div id="clock">12:00</div>
-<div id="points">⭐ 0</div>
+<div id="points"> 0</div>
 <div id="speed">0 <span>km/h</span></div>
 <canvas id="minimap"></canvas>
 <button id="back-btn" onclick="backToMenu()">← Menú</button>
@@ -1214,7 +1214,7 @@ const turnAmount = CONFIG.turnSpeed * sens * dt * (carState.speed / CONFIG.maxSp
     }
 
    // Actualizar mesh con desnivel real de Ugao y puentes
-const groundY = (typeof getDriveSurfaceY === 'function') ? getDriveSurfaceY(carState.x, carState.z) : 0;
+const groundY = (typeof getDriveSurfaceY === 'function') ? getDriveSurfaceY(carState.x, carState.z, car.position.y) : 0;
 car.position.set(carState.x, groundY, carState.z);
 car.rotation.y = carState.angle;
 
@@ -1311,25 +1311,32 @@ function updateDayNight(dt) {
 function updateCamera() {
     if (!isPlaying) return;
 
+    const carY = (typeof car !== 'undefined') ? car.position.y : 0;
     const camDist = 12;
-    const camHeight = 5;
     const targetX = carState.x - Math.sin(carState.angle) * camDist;
     const targetZ = carState.z - Math.cos(carState.angle) * camDist;
 
-    camera.position.x += (targetX - camera.position.x) * 0.05;
-    camera.position.z += (targetZ - camera.position.z) * 0.05;
-    camera.position.y += (camHeight - camera.position.y) * 0.05;
+    camera.position.x += (targetX - camera.position.x) * 0.08;
+    camera.position.z += (targetZ - camera.position.z) * 0.08;
+
+    // Nunca bajar de la altura real del suelo/puente donde está la cámara
+    const groundAtCam = (typeof getDriveSurfaceY === 'function')
+        ? getDriveSurfaceY(camera.position.x, camera.position.z, carY + 1.5)
+        : 0;
+    const targetY = Math.max(carY + 4.8, groundAtCam + 2.8);
+    camera.position.y += (targetY - camera.position.y) * 0.12;
 
     const lookTarget = new THREE.Vector3(
-        carState.x + Math.sin(carState.angle) * 5,
-        1,
-        carState.z + Math.cos(carState.angle) * 5
+        carState.x + Math.sin(carState.angle) * 6,
+        carY + 1.4,
+        carState.z + Math.cos(carState.angle) * 6
     );
     camera.lookAt(lookTarget);
 
     // Actualizar sombra del sol para seguir al coche
-    sunLight.target.position.set(carState.x, 0, carState.z);
+    sunLight.target.position.set(carState.x, carY, carState.z);
 }
+
 
 let menuCamAngle = 0;
 function updateMenuCamera() {
@@ -1348,42 +1355,62 @@ function updateMenuCamera() {
 // ============================================
 function updateMinimap() {
     const canvas = document.getElementById('minimap');
+    if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    canvas.width = 150;
-    canvas.height = 150;
+    canvas.width = 160;
+    canvas.height = 160;
 
-    ctx.fillStyle = 'rgba(0,20,0,0.8)';
-    ctx.fillRect(0, 0, 150, 150);
+    ctx.fillStyle = 'rgba(18, 22, 28, 0.88)';
+    ctx.fillRect(0, 0, 160, 160);
 
-    // Dibujar carreteras
-    ctx.strokeStyle = '#555';
-    ctx.lineWidth = 2;
-    roads.forEach(road => {
-        if (road.points.length < 2) return;
-        ctx.beginPath();
-        road.points.forEach((p, i) => {
-            const mx = 75 + (p.x - carState.x) * 0.5;
-            const my = 75 + (p.z - carState.z) * 0.5;
-            if (i === 0) ctx.moveTo(mx, my);
-            else ctx.lineTo(mx, my);
+    const zoom = 0.42;
+
+    // Río Nervión en el minimapa
+    if (window.ugaoMinimapRivers) {
+        ctx.strokeStyle = '#1e6f8c';
+        ctx.lineWidth = 5;
+        window.ugaoMinimapRivers.forEach(line => {
+            ctx.beginPath();
+            line.forEach((p, i) => {
+                const mx = 80 + (p.x - carState.x) * zoom;
+                const my = 80 + (p.z - carState.z) * zoom;
+                if (i === 0) ctx.moveTo(mx, my);
+                else ctx.lineTo(mx, my);
+            });
+            ctx.stroke();
         });
-        ctx.stroke();
-    });
+    }
 
-    // Coche
-    ctx.fillStyle = '#ff3300';
+    // Calles reales de Ugao en el minimapa
+    if (window.ugaoMinimapRoads) {
+        ctx.strokeStyle = '#9aa0a6';
+        ctx.lineWidth = 2.5;
+        window.ugaoMinimapRoads.forEach(line => {
+            ctx.beginPath();
+            line.forEach((p, i) => {
+                const mx = 80 + (p.x - carState.x) * zoom;
+                const my = 80 + (p.z - carState.z) * zoom;
+                if (i === 0) ctx.moveTo(mx, my);
+                else ctx.lineTo(mx, my);
+            });
+            ctx.stroke();
+        });
+    }
+
+    // Triángulo del coche apuntando hacia donde conduces
+    ctx.save();
+    ctx.translate(80, 80);
+    ctx.rotate(-carState.angle);
+    ctx.fillStyle = '#ff3b30';
     ctx.beginPath();
-    ctx.arc(75, 75, 4, 0, Math.PI * 2);
+    ctx.moveTo(0, -7);
+    ctx.lineTo(5, 6);
+    ctx.lineTo(-5, 6);
+    ctx.closePath();
     ctx.fill();
-
-    // Dirección
-    ctx.strokeStyle = '#ff3300';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(75, 75);
-    ctx.lineTo(75 + Math.sin(carState.angle) * 10, 75 + Math.cos(carState.angle) * 10);
-    ctx.stroke();
+    ctx.restore();
 }
+
 
 // ============================================
 // MENÚ Y PANELES
@@ -1609,9 +1636,11 @@ function latLonToXZ(lon, lat) {
 // Registro de tramos de puentes con rampa para que el coche pueda subir y bajar por ellos
 const bridgeSegments = [];
 
-function getDriveSurfaceY(x, z) {
+function getDriveSurfaceY(x, z, currentY) {
     const baseH = (typeof getUgaoElevation === 'function') ? getUgaoElevation(x, z) : 0;
+    const refY = (typeof currentY === 'number') ? currentY : baseH;
     let maxH = baseH;
+
     for (let i = 0; i < bridgeSegments.length; i++) {
         const seg = bridgeSegments.at(i);
         const dx = seg.x2 - seg.x1;
@@ -1625,7 +1654,10 @@ function getDriveSurfaceY(x, z) {
         const dist = Math.hypot(x - px, z - pz);
         if (dist <= seg.halfW) {
             const bridgeH = seg.y1 + t * (seg.y2 - seg.y1);
-            if (bridgeH > maxH) maxH = bridgeH;
+            // Evitar teletransporte lateral: solo subir al puente si ya estás cerca de su altura
+            if (Math.abs(refY - bridgeH) < 1.9 && bridgeH > maxH) {
+                maxH = bridgeH;
+            }
         }
     }
     return maxH;
@@ -1685,7 +1717,6 @@ function createFacadeVariant(wallColor, windowColor, hasBalcony) {
     return tex;
 }
 
-// Cinta adaptada al relieve real (cada punto lleva su propia altura Y)
 function buildRibbon3D(pts3D, width) {
     const positions = [];
     const uvs = [];
@@ -1729,7 +1760,51 @@ function buildRibbon3D(pts3D, width) {
     return geo;
 }
 
-// Subdividir segmentos largos para que sigan suavemente las cuestas de Ugao
+// Construye la estructura realista de puente (tablero grueso + barandillas laterales)
+function buildBridgeStructure(pts3D, width, group) {
+    const deckMat = new THREE.MeshLambertMaterial({ color: 0x636e72, side: THREE.DoubleSide });
+    const railMat = new THREE.MeshLambertMaterial({ color: 0xdfe6e9 });
+
+    for (let i = 0; i < pts3D.length - 1; i++) {
+        const a = pts3D.at(i);
+        const b = pts3D.at(i + 1);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dz = b.z - a.z;
+        const horizLen = Math.hypot(dx, dz);
+        const fullLen = Math.hypot(horizLen, dy);
+        if (fullLen < 0.2) continue;
+
+        const yaw = Math.atan2(dx, dz);
+        const pitch = -Math.atan2(dy, horizLen);
+        const mx = (a.x + b.x) / 2;
+        const my = (a.y + b.y) / 2;
+        const mz = (a.z + b.z) / 2;
+
+        // Tablero grueso de hormigón debajo del asfalto
+        const deckGeo = new THREE.BoxGeometry(width + 0.8, 0.7, fullLen + 0.3);
+        const deck = new THREE.Mesh(deckGeo, deckMat);
+        deck.position.set(mx, my - 0.38, mz);
+        deck.rotation.order = 'YXZ';
+        deck.rotation.y = yaw;
+        deck.rotation.x = pitch;
+        group.add(deck);
+
+        // Barandillas / pretiles de seguridad en ambos lados
+        const railGeo = new THREE.BoxGeometry(0.35, 1.05, fullLen + 0.3);
+        [-1, 1].forEach(side => {
+            const rail = new THREE.Mesh(railGeo, railMat);
+            const offX = Math.cos(yaw) * (width / 2 + 0.2) * side;
+            const offZ = -Math.sin(yaw) * (width / 2 + 0.2) * side;
+            rail.position.set(mx + offX, my + 0.5, mz + offZ);
+            rail.rotation.order = 'YXZ';
+            rail.rotation.y = yaw;
+            rail.rotation.x = pitch;
+            group.add(rail);
+        });
+    }
+}
+
 function subdivideLine(pts2D, stepMax) {
     const out = [];
     for (let i = 0; i < pts2D.length - 1; i++) {
@@ -1750,7 +1825,6 @@ let ugaoWorldGroup = null;
 const roadSpawnPoints = [];
 
 function createValleyMountainsAndForest(group) {
-    // Montes cercanos rodeando el valle (desde 560m) repletos de árboles frondosos
     const ringGeo = new THREE.RingGeometry(560, 2600, 80, 18);
     ringGeo.rotateX(-Math.PI / 2);
     const pos = ringGeo.attributes.position;
@@ -1773,10 +1847,8 @@ function createValleyMountainsAndForest(group) {
     }
     ringGeo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     ringGeo.computeVertexNormals();
-
     group.add(new THREE.Mesh(ringGeo, new THREE.MeshLambertMaterial({ vertexColors: true })));
 
-    // 1.800 árboles frondosos en los montes (InstancedMesh = 0 lag en Chromebook)
     const treeCount = 1800;
     const trunkGeo = new THREE.CylinderGeometry(0.45, 0.75, 5.5, 6);
     trunkGeo.translate(0, 2.75, 0);
@@ -1827,30 +1899,28 @@ function addUrbanTreesAndLamps(group, treeSpots, lampSpots) {
 
         const crownGeo = new THREE.IcosahedronGeometry(2.1, 1);
         crownGeo.translate(0, 4.2, 0);
-        const crownMat = new THREE.MeshLambertMaterial({ color: 0x3a7d34 });
-
-        const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
-        const crowns = new THREE.InstancedMesh(crownGeo, crownMat, count);
-        const dummy = new THREE.Object3D();
-        const col = new THREE.Color();
-
-        for (let i = 0; i < count; i++) {
-            const pt = treeSpots.at(i);
-            const y = (typeof getUgaoElevation === 'function') ? getUgaoElevation(pt.x, pt.z) : 0;
-            const s = 0.85 + (i % 5) * 0.12;
-            dummy.position.set(pt.x, y, pt.z);
-            dummy.rotation.y = i * 1.7;
-            dummy.scale.set(s, s, s);
-            dummy.updateMatrix();
-            trunks.setMatrixAt(i, dummy.matrix);
-            crowns.setMatrixAt(i, dummy.matrix);
-            col.setHSL(0.28 + (i % 4) * 0.02, 0.55, 0.34);
-            crowns.setColorAt(i, col);
-        }
-        group.add(trunks);
-        group.add(crowns);
-    }
-
+Erabili kontuz kodea.
+const crownMat = new THREE.MeshLambertMaterial({ color: 0x3a7d34 });
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, count);
+const crowns = new THREE.InstancedMesh(crownGeo, crownMat, count);
+const dummy = new THREE.Object3D();
+const col = new THREE.Color();
+for (let i = 0; i < count; i++) {
+const pt = treeSpots.at(i);
+const y = (typeof getUgaoElevation === 'function') ? getUgaoElevation(pt.x, pt.z) : 0;
+const s = 0.85 + (i % 5) * 0.12;
+dummy.position.set(pt.x, y, pt.z);
+dummy.rotation.y = i * 1.7;
+dummy.scale.set(s, s, s);
+dummy.updateMatrix();
+trunks.setMatrixAt(i, dummy.matrix);
+crowns.setMatrixAt(i, dummy.matrix);
+col.setHSL(0.28 + (i % 4) * 0.02, 0.55, 0.34);
+crowns.setColorAt(i, col);
+}
+group.add(trunks);
+group.add(crowns);
+}
 if (lampSpots.length > 0) {
 const count = Math.min(lampSpots.length, 130);
 const poleGeo = new THREE.CylinderGeometry(0.08, 0.14, 6.5, 6);
@@ -1883,28 +1953,55 @@ ugaoWorldGroup = new THREE.Group();
 if (typeof buildings !== 'undefined') buildings.length = 0;
 roadSpawnPoints.length = 0;
 bridgeSegments.length = 0;
-// Suavizar niebla para que se vean bien los montes con árboles
+window.ugaoMinimapRoads = [];
+window.ugaoMinimapRivers = [];
 if (typeof scene !== 'undefined' && scene.fog) scene.fog.density = 0.00025;
+// Ocultar cualquier elemento/emoji suelto justo debajo del minimapa
+const mm = document.getElementById('minimap');
+if (mm && mm.parentElement) {
+Array.from(mm.parentElement.children).forEach(el => {
+if (el !== mm) el.style.display = 'none';
+});
+}
 const urbanTreeSpots = [];
 const urbanLampSpots = [];
+const riverPoints = [];
 createValleyMountainsAndForest(ugaoWorldGroup);
-// 1. CARGAR CALLES, RÍO Y PUENTES CON RAMPAS TRANSITABLES (SIN CORTES)
+// 1. CARGAR RÍO Y CALLES SIN MANCHAS GRISES Y PILARES FUERA DEL AGUA
 const resCalles = await fetch('ugao-calles.geojson');
 const dataCalles = await resCalles.json();
 const roadMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x888888, side: THREE.DoubleSide });
-const jointMat = new THREE.MeshLambertMaterial({ color: 0x2b2e33 });
 const bridgeMat = new THREE.MeshLambertMaterial({ map: createRoadTexture(), color: 0x777777, side: THREE.DoubleSide });
 const pillarMat = new THREE.MeshLambertMaterial({ color: 0x95a5a6 });
 const riverMat = new THREE.MeshLambertMaterial({ color: 0x155770, side: THREE.DoubleSide });
 const validHighways = new Set(['motorway', 'trunk', 'primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'service', 'living_street']);
-// Geometría reutilizable para sellar cruces y curvas sin huecos
-const jointGeo = new THREE.CylinderGeometry(1, 1, 0.05, 10);
+// Primera pasada: registrar cauce del río para que ningún pilar caiga dentro del agua
 dataCalles.features.forEach(feat => {
 if (!feat.geometry) return;
 const props = feat.properties || {};
-let lines = [];
-if (feat.geometry.type === 'LineString') lines = [feat.geometry.coordinates];
-else if (feat.geometry.type === 'MultiLineString') lines = feat.geometry.coordinates;
+if (props.waterway !== 'river' && props.waterway !== 'stream') return;
+let lines = feat.geometry.type === 'LineString' ? [feat.geometry.coordinates] :
+feat.geometry.type === 'MultiLineString' ? feat.geometry.coordinates : [];
+lines.forEach(coords => {
+const rawPts = coords.map(c => latLonToXZ(c.at(0), c.at(1)));
+const sub = subdivideLine(rawPts, 8);
+sub.forEach(p => riverPoints.push(p));
+window.ugaoMinimapRivers.push(rawPts);
+});
+});
+function isNearRiver(x, z) {
+for (let i = 0; i < riverPoints.length; i++) {
+const rp = riverPoints.at(i);
+if (Math.hypot(x - rp.x, z - rp.z) < 15.5) return true;
+}
+return false;
+}
+// Segunda pasada: dibujar río, calles limpias (sin círculos grises) y puentes con barandillas
+dataCalles.features.forEach(feat => {
+if (!feat.geometry) return;
+const props = feat.properties || {};
+let lines = feat.geometry.type === 'LineString' ? [feat.geometry.coordinates] :
+feat.geometry.type === 'MultiLineString' ? feat.geometry.coordinates : [];
 lines.forEach(coords => {
 if (coords.length < 2) return;
 const rawPts = coords.map(c => latLonToXZ(c.at(0), c.at(1)));
@@ -1929,53 +2026,49 @@ urbanTreeSpots.push({ x: pA.x - nx * 13, z: pA.z - nz * 13 });
 }
 }
 } else if (validHighways.has(props.highway)) {
+window.ugaoMinimapRoads.push(rawPts);
 const isBridge = props.bridge === 'yes' || parseInt(props.layer) >= 1;
 let roadW = 9.0;
 if (props.highway === 'motorway' || props.highway === 'trunk' || props.highway === 'primary') roadW = 12.0;
 else if (props.highway === 'secondary' || props.highway === 'tertiary') roadW = 10.5;
 else if (props.highway === 'service') roadW = 6.0;
 if (isBridge) {
-// Añadir rampas de subida (26m antes) y bajada (26m después) para que el puente sea transitable
 const pStart = rawPts.at(0);
 const pNext = rawPts.at(1);
 const angIn = Math.atan2(pNext.x - pStart.x, pNext.z - pStart.z);
-const rampIn = { x: pStart.x - Math.sin(angIn) * 26, z: pStart.z - Math.cos(angIn) * 26 };
+const rampIn = { x: pStart.x - Math.sin(angIn) * 28, z: pStart.z - Math.cos(angIn) * 28 };
 const pEnd = rawPts.at(-1);
 const pPrev = rawPts.at(-2);
 const angOut = Math.atan2(pEnd.x - pPrev.x, pEnd.z - pPrev.z);
-const rampOut = { x: pEnd.x + Math.sin(angOut) * 26, z: pEnd.z + Math.cos(angOut) * 26 };
+const rampOut = { x: pEnd.x + Math.sin(angOut) * 28, z: pEnd.z + Math.cos(angOut) * 28 };
 const fullBridge2D = [rampIn, ...rawPts, rampOut];
 const pts3D = fullBridge2D.map((p, idx) => {
 const gY = getUgaoElevation(p.x, p.z);
-const lift = (idx === 0 || idx === fullBridge2D.length - 1) ? 0.14 : 5.2;
+const lift = (idx === 0 || idx === fullBridge2D.length - 1) ? 0.15 : 5.2;
 return { x: p.x, y: gY + lift, z: p.z };
 });
 ugaoWorldGroup.add(new THREE.Mesh(buildRibbon3D(pts3D, roadW), bridgeMat));
-// Registrar segmentos transitables y pilares
-const pillarGeo = new THREE.CylinderGeometry(0.65, 0.85, 5.5, 8);
-pillarGeo.translate(0, 2.75, 0);
-for (let k = 0; k < pts3D.length - 1; k++) {
+buildBridgeStructure(pts3D, roadW, ugaoWorldGroup);
+// Pilares SOLO en tierra firme (nunca dentro del río)
+const pillarGeo = new THREE.CylinderGeometry(0.65, 0.85, 5.6, 8);
+pillarGeo.translate(0, 2.8, 0);
+for (let k = 1; k < pts3D.length - 1; k++) {
 const a = pts3D.at(k);
-const b = pts3D.at(k + 1);
-bridgeSegments.push({ x1: a.x, z1: a.z, y1: a.y, x2: b.x, z2: b.z, y2: b.y, halfW: roadW * 0.55 });
-if (k > 0 && k < pts3D.length - 1) {
+if (!isNearRiver(a.x, a.z)) {
 const pil = new THREE.Mesh(pillarGeo, pillarMat);
 pil.position.set(a.x, getUgaoElevation(a.x, a.z), a.z);
 ugaoWorldGroup.add(pil);
 }
 }
+for (let k = 0; k < pts3D.length - 1; k++) {
+const a = pts3D.at(k);
+const b = pts3D.at(k + 1);
+bridgeSegments.push({ x1: a.x, z1: a.z, y1: a.y, x2: b.x, z2: b.z, y2: b.y, halfW: roadW * 0.52 });
+}
 } else {
-// Carretera normal adaptada al relieve real de Ugao (todas a +0.14 sobre suelo para evitar solapamientos)
 const sub = subdivideLine(rawPts, 14);
 const pts3D = sub.map(p => ({ x: p.x, y: getUgaoElevation(p.x, p.z) + 0.14, z: p.z }));
 ugaoWorldGroup.add(new THREE.Mesh(buildRibbon3D(pts3D, roadW), roadMat));
-// Sellar cada nodo de unión con un disco de asfalto para que no haya cortes en curvas/cruces
-rawPts.forEach(p => {
-const j = new THREE.Mesh(jointGeo, jointMat);
-j.scale.set(roadW / 2, 1, roadW / 2);
-j.position.set(p.x, getUgaoElevation(p.x, p.z) + 0.135, p.z);
-ugaoWorldGroup.add(j);
-});
 if (props.highway === 'primary' || props.highway === 'secondary' || props.highway === 'residential') {
 for (let k = 0; k < rawPts.length - 1; k++) {
 const pA = rawPts.at(k);
@@ -2004,7 +2097,7 @@ angle: Math.atan2(pB.x - pA.x, pB.z - pA.z)
 }
 });
 });
-// 2. CARGAR EDIFICIOS REALES DE UGAO ASENTADOS EN SU ALTURA REAL DEL TERRENO
+// 2. CARGAR EDIFICIOS REALES DE UGAO ASENTADOS EN SU COTA
 const resEdif = await fetch('ugao-edificios.geojson');
 const dataEdif = await resEdif.json();
 const matPisosOcre = new THREE.MeshStandardMaterial({ map: createFacadeVariant('#dfd0b8', '#273c75', true), roughness: 0.75 });
@@ -2050,7 +2143,6 @@ if (isIndustrial) wallMat = matIndustrial;
 else if (idxFeat % 3 === 1) wallMat = matLadrillo;
 else if (idxFeat % 3 === 2) wallMat = matBlanco;
 const roofMat = isIndustrial ? roofPizarra : roofTeja;
-// Cimentación de 2m hacia abajo para que ningún edificio flote en las cuestas
 const foundationDepth = 2.0;
 const baseHeight = Math.min(3.2, height) + foundationDepth;
 const baseGeo = new THREE.ExtrudeGeometry(shape, { depth: baseHeight, bevelEnabled: false });
@@ -2090,7 +2182,7 @@ scene.add(ugaoWorldGroup);
 if (typeof carState !== 'undefined' && roadSpawnPoints.length > 0) {
 roadSpawnPoints.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z));
 const spawn = roadSpawnPoints.at(0);
-const spawnY = getDriveSurfaceY(spawn.x, spawn.z);
+const spawnY = getDriveSurfaceY(spawn.x, spawn.z, 0);
 carState.x = spawn.x;
 carState.z = spawn.z;
 carState.angle = spawn.angle;
